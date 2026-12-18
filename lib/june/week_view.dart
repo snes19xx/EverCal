@@ -196,7 +196,7 @@ class JuneWeekView extends StatelessWidget {
         final colour = eventColor(c, e.title);
         out.add(
           Positioned(
-            key: ValueKey('block-${e.title}'),
+            key: ValueKey('block-${e.id}'),
             top: start * _hourHeight + 1,
             left: left + li * laneW + 2,
             width: laneW - 4,

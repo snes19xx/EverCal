@@ -82,4 +82,25 @@ void main() {
     final r = t.getRect(find.byKey(const ValueKey('block-Late')));
     expect(r.height, greaterThan(0));
   });
+
+  testWidgets('a repeating title on two days does not crash', (t) async {
+    await t.pumpWidget(wrap(DateTime(2026, 12, 16), {
+      DateTime(2026, 12, 15): [
+        CalendarEvent(
+            id: 'g_r1',
+            title: 'Gym',
+            startTime: DateTime(2026, 12, 15, 7),
+            endTime: DateTime(2026, 12, 15, 8))
+      ],
+      DateTime(2026, 12, 16): [
+        CalendarEvent(
+            id: 'g_r2',
+            title: 'Gym',
+            startTime: DateTime(2026, 12, 16, 7),
+            endTime: DateTime(2026, 12, 16, 8))
+      ],
+    }));
+    expect(t.takeException(), isNull);
+    expect(find.text('Gym'), findsNWidgets(2));
+  });
 }
