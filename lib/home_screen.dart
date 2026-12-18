@@ -962,7 +962,6 @@ class _CalendarHomeState extends State<CalendarHome> {
       weather: _weather,
       unit: _weatherUnit,
       plate: plateName == null ? null : _plates.fileFor(plateName),
-      platePaper: plateName == null ? null : _paperFor(plateName),
       dayColumnOpen: _dayColumnOpen,
       weekScroll: _weekScrollController,
       onSelect: _selectDay,
@@ -997,21 +996,6 @@ class _CalendarHomeState extends State<CalendarHome> {
   void _setDayColumn(bool open) {
     setState(() => _dayColumnOpen = open);
     widget.storage.updateSettings({'day_column_open': open});
-  }
-
-  final _platePapers = <String, Color>{};
-
-  // The panel behind a plate takes the plate's own paper colour; I sample it
-  // once per plate in the background and repaint when it arrives.
-  Color? _paperFor(String name) {
-    if (_platePapers.containsKey(name)) return _platePapers[name];
-    _plates.paperColour(name).then((rgb) {
-      if (rgb == null || !mounted) return;
-      setState(
-        () => _platePapers[name] = Color.fromARGB(255, rgb.$1, rgb.$2, rgb.$3),
-      );
-    });
-    return null;
   }
 
   Future<void> _loadPlates() async {
