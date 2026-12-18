@@ -24,9 +24,20 @@ class JuneTheme extends ThemeExtension<JuneTheme> {
 ThemeData juneTheme(Brightness brightness) {
   final c = brightness == Brightness.dark ? JuneColors.dark : JuneColors.light;
 
-  // Headings stay regular weight: size and space carry rank, never bold.
-  TextStyle s(double size, Color color, {double height = 1.4}) => TextStyle(
+  // Serif is for names and titles only; labels, numbers, controls and
+  // running interface text are sans, as June's interface register asks.
+  // Headings stay regular weight: size and space carry rank.
+  TextStyle serif(double size, Color color, {double height = 1.2}) =>
+      TextStyle(
         fontFamily: JuneFonts.serif,
+        fontSize: size,
+        fontWeight: FontWeight.w400,
+        height: height,
+        color: color,
+      );
+  TextStyle sans(double size, Color color, {double height = 1.45}) =>
+      TextStyle(
+        fontFamily: JuneFonts.sans,
         fontSize: size,
         fontWeight: FontWeight.w400,
         height: height,
@@ -34,21 +45,21 @@ ThemeData juneTheme(Brightness brightness) {
       );
 
   final text = TextTheme(
-    displayLarge: s(48, c.ink, height: 1.02),
-    displayMedium: s(40, c.ink, height: 1.05),
-    displaySmall: s(34, c.ink, height: 1.1),
-    headlineLarge: s(34, c.ink, height: 1.1),
-    headlineMedium: s(27, c.ink, height: 1.15),
-    headlineSmall: s(24, c.ink, height: 1.2),
-    titleLarge: s(20, c.ink, height: 1.2),
-    titleMedium: s(17, c.ink),
-    titleSmall: s(15, c.ink),
-    bodyLarge: s(17, c.body, height: 1.55),
-    bodyMedium: s(15, c.body, height: 1.5),
-    bodySmall: s(13, c.muted),
-    labelLarge: s(15, c.ink).copyWith(fontFamily: JuneFonts.sans),
-    labelMedium: s(13, c.muted).copyWith(fontFamily: JuneFonts.sans),
-    labelSmall: s(12, c.muted).copyWith(fontFamily: JuneFonts.sans),
+    displayLarge: serif(48, c.ink, height: 1.02),
+    displayMedium: serif(40, c.ink, height: 1.05),
+    displaySmall: serif(34, c.ink, height: 1.1),
+    headlineLarge: serif(34, c.ink, height: 1.1),
+    headlineMedium: serif(27, c.ink, height: 1.15),
+    headlineSmall: serif(24, c.ink),
+    titleLarge: serif(20, c.ink),
+    titleMedium: sans(16, c.ink),
+    titleSmall: sans(14, c.ink),
+    bodyLarge: sans(16, c.body, height: 1.5),
+    bodyMedium: sans(14, c.body),
+    bodySmall: sans(13, c.muted),
+    labelLarge: sans(14, c.ink),
+    labelMedium: sans(13, c.muted),
+    labelSmall: sans(12, c.muted),
   );
 
   final scheme = ColorScheme(
@@ -72,7 +83,7 @@ ThemeData juneTheme(Brightness brightness) {
     colorScheme: scheme,
     scaffoldBackgroundColor: c.paper,
     canvasColor: c.paper,
-    fontFamily: JuneFonts.serif,
+    fontFamily: JuneFonts.sans,
     textTheme: text,
     dividerColor: c.rule,
     splashFactory: NoSplash.splashFactory,

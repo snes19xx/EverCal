@@ -32,4 +32,14 @@ void main() {
     expect(JuneColors.lerp(JuneColors.light, JuneColors.dark, 1).paper,
         JuneColors.dark.paper);
   });
+
+  test('interface text defaults to sans, names and titles to serif', () {
+    final t = juneTheme(Brightness.light).textTheme;
+    expect(t.bodyMedium!.fontFamily, JuneFonts.sans);
+    expect(t.labelLarge!.fontFamily, JuneFonts.sans);
+    expect(t.titleMedium!.fontFamily, JuneFonts.sans);
+    expect(t.displayMedium!.fontFamily, JuneFonts.serif);
+    expect(t.headlineSmall!.fontFamily, JuneFonts.serif);
+    expect(t.titleLarge!.fontFamily, JuneFonts.serif);
+  });
 }
