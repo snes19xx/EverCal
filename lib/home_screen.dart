@@ -15,11 +15,11 @@ import 'package:intl/intl.dart'; // For LineSplitter
 import 'models.dart';
 import 'services/ics.dart';
 import 'services/khal.dart';
+import 'june/home_layout.dart';
+import 'services/plates.dart';
 import 'services/storage.dart';
 import 'services/weather.dart';
 import 'utils.dart';
-import 'components.dart';
-import 'calendar_views.dart';
 import 'dialogs.dart';
 
 class CalendarHome extends StatefulWidget {
@@ -51,6 +51,10 @@ class _CalendarHomeState extends State<CalendarHome> {
   Map<DateTime, List<CalendarEvent>> _khalEvents = {};
 
   WeatherReport? _weather;
+  bool _dayColumnOpen = true;
+  late final PlateStore _plates = PlateStore(widget.storage.platesDir);
+  List<String> _plateNames = const [];
+  Map<String, dynamic>? _plateAssignments;
   bool _isLoading = true;
   String? _errorMessage;
   WeatherUnit _weatherUnit = WeatherUnit.celsius;
@@ -102,10 +106,10 @@ class _CalendarHomeState extends State<CalendarHome> {
     _selectedDate = DateTime(now.year, now.month, now.day);
     _loadEvents();
     _loadPrefs();
+    _loadPlates();
     _loadWeather();
   }
 
-  String _homeDir() => Platform.environment['HOME'] ?? '';
 
   String _joinPath(List<String> parts) {
     final sep = Platform.pathSeparator;
@@ -141,6 +145,7 @@ class _CalendarHomeState extends State<CalendarHome> {
       _viewMode = settings['calendar_view'] == 'week'
           ? CalendarViewMode.week
           : CalendarViewMode.month;
+      _dayColumnOpen = settings['day_column_open'] != false;
       _weatherUnit = WeatherUnit.values.firstWhere(
           (u) => u.name == settings['weather_unit'],
           orElse: () => WeatherUnit.celsius);
@@ -868,340 +873,62 @@ class _CalendarHomeState extends State<CalendarHome> {
     if (_errorMessage != null)
       return Scaffold(body: Center(child: Text(_errorMessage!)));
 
-    return Scaffold(
-      floatingActionButton: ExpressiveButton(
-        size: 56,
-        color: theme.colorScheme.primary,
-        onTap: _showAddMenu,
-        child: Icon(Icons.add, color: theme.colorScheme.onPrimary),
-      ),
-      body: LayoutBuilder(
-        builder: (context, constraints) {
-          final isWide = constraints.maxWidth > 600;
-          if (isWide) {
-            return Padding(
-              padding: const EdgeInsets.all(24.0),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Expanded(
-                    flex: 7,
-                    child: _buildCard(
-                      theme,
-                      Column(
-                        children: [
-                          _buildHeader(theme, compact: false),
-                          // TOGGLE BETWEEN GRIDS
-                          Expanded(
-                            child: _viewMode == CalendarViewMode.month
-                                ? MonthView(
-                                    focusedMonth: _focusedMonth,
-                                    selectedDate: _selectedDate,
-                                    events: _events,
-                                    onDateSelected: (d) => setState(() => _selectedDate = d),
-                                  )
-                                : WeekView(
-                                    focusedMonth: _focusedMonth,
-                                    selectedDate: _selectedDate,
-                                    events: _events,
-                                    scrollController: _weekScrollController,
-                                    onDateSelected: (d) => setState(() => _selectedDate = d),
-                                  ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 24),
-                  Expanded(
-                    flex: 3,
-                    child: _buildCard(
-                      theme,
-                      _buildSidebar(theme),
-                      isVariant: true,
-                    ),
-                  ),
-                ],
-              ),
-            );
-          } else {
-            return SingleChildScrollView(
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                children: [
-                  SizedBox(
-                    height: 450,
-                    child: _buildCard(
-                      theme,
-                      Column(
-                        children: [
-                          _buildHeader(theme, compact: true),
-                          Expanded(
-                            child: _viewMode == CalendarViewMode.month
-                                ? MonthView(
-                                    focusedMonth: _focusedMonth,
-                                    selectedDate: _selectedDate,
-                                    events: _events,
-                                    onDateSelected: (d) => setState(() => _selectedDate = d),
-                                  )
-                                : WeekView(
-                                    focusedMonth: _focusedMonth,
-                                    selectedDate: _selectedDate,
-                                    events: _events,
-                                    scrollController: _weekScrollController,
-                                    onDateSelected: (d) => setState(() => _selectedDate = d),
-                                  ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-                  SizedBox(
-                    height: 450,
-                    child: _buildCard(
-                      theme,
-                      _buildSidebar(theme),
-                      isVariant: true,
-                    ),
-                  ),
-                ],
-              ),
-            );
-          }
-        },
-      ),
+    final now = DateTime.now();
+    final plateName = resolvePlate(
+        _focusedMonth.month, _plateAssignments, _plateNames);
+
+    return JuneHomeLayout(
+      mode: _viewMode,
+      month: _focusedMonth,
+      selected: _selectedDate,
+      today: DateTime(now.year, now.month, now.day),
+      events: _events,
+      weather: _weather,
+      unit: _weatherUnit,
+      plate: plateName == null ? null : _plates.fileFor(plateName),
+      dayColumnOpen: _dayColumnOpen,
+      weekScroll: _weekScrollController,
+      onSelect: _selectDay,
+      onPrev: () => _step(-1),
+      onNext: () => _step(1),
+      onToggleMode: _toggleViewMode,
+      onToggleDay: () => _setDayColumn(!_dayColumnOpen),
+      onAdd: _showAddMenu,
+      onSettings: _showAddMenu,
+      onDelete: (e) => _deleteEvent(_selectedDate, e),
     );
   }
 
-  Widget _buildCard(ThemeData theme, Widget child, {bool isVariant = false}) {
-    return Container(
-      decoration: BoxDecoration(
-        color: isVariant
-            ? theme.colorScheme.surfaceVariant
-            : theme.colorScheme.surface,
-        borderRadius: BorderRadius.circular(28),
-        border: Border.all(color: theme.colorScheme.outline.withOpacity(0.1)),
-        boxShadow: [
-          BoxShadow(
-              color: Colors.black.withOpacity(0.2),
-              blurRadius: 20,
-              offset: const Offset(0, 10))
-        ],
-      ),
-      clipBehavior: Clip.hardEdge,
-      child: child,
-    );
+  void _step(int dir) {
+    setState(() {
+      _focusedMonth = _viewMode == CalendarViewMode.month
+          ? DateTime(_focusedMonth.year, _focusedMonth.month + dir)
+          : DateTime(_focusedMonth.year, _focusedMonth.month,
+              _focusedMonth.day + 7 * dir);
+    });
   }
 
-  Widget _buildHeader(ThemeData theme, {required bool compact}) {
-    return Padding(
-      padding: EdgeInsets.only(
-        left: compact ? 16 : 32,
-        top: compact ? 16 : 32,
-        right: compact ? 16 : 32,
-        // In Month mode keep 32/16. In Week mode, cut it to 0 or 8.
-        bottom: _viewMode == CalendarViewMode.week ? 8 : (compact ? 16 : 32),
-      ),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          // CLICKABLE TITLE TO TOGGLE VIEW (will probably add a button in the futre)
-          ViewSwitcher(
-            title: fmtMonth.format(_focusedMonth),
-            subtitle: fmtYear.format(_focusedMonth),
-            isMonthView: _viewMode == CalendarViewMode.month,
-            compact: compact, // 
-            onTap: _toggleViewMode,
-            theme: theme,
-          ),
-          Row(
-            children: [
-              IconButton(
-                onPressed: () {
-                  setState(() {
-                    if (_viewMode == CalendarViewMode.month) {
-                      _focusedMonth = DateTime(
-                          _focusedMonth.year, _focusedMonth.month - 1);
-                    } else {
-                      // Week View: Go back 7 days
-                      _focusedMonth =
-                          _focusedMonth.subtract(const Duration(days: 7));
-                    }
-                  });
-                },
-                icon: const Icon(Icons.chevron_left),
-              ),
-              IconButton(
-                onPressed: () {
-                  setState(() {
-                    if (_viewMode == CalendarViewMode.month) {
-                      _focusedMonth = DateTime(
-                          _focusedMonth.year, _focusedMonth.month + 1);
-                    } else {
-                      // Week View: Go forward 7 days
-                      _focusedMonth =
-                          _focusedMonth.add(const Duration(days: 7));
-                    }
-                  });
-                },
-                icon: const Icon(Icons.chevron_right),
-              ),
-            ],
-          ),
-        ],
-      ),
-    );
+  // Clicking a day while the column is collapsed opens it on that day.
+  void _selectDay(DateTime d) {
+    setState(() => _selectedDate = d);
+    if (!_dayColumnOpen) _setDayColumn(true);
   }
 
-//-----------------------------------------------------------------------------------------------------------------------------------
-
-  Widget _buildSidebar(ThemeData theme) {
-    final normalizedDate =
-        DateTime(_selectedDate.year, _selectedDate.month, _selectedDate.day);
-    final events = (_events[normalizedDate] ?? const [])
-        .where((e) => !e.isHidden)
-        .toList();
-    final isToday = _selectedDate.day == DateTime.now().day &&
-        _selectedDate.month == DateTime.now().month &&
-        _selectedDate.year == DateTime.now().year;
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Flexible(
-          flex: 0,
-          child: Container(
-            width: double.infinity,
-            padding: const EdgeInsets.all(24),
-            decoration: BoxDecoration(
-              border: Border(
-                  bottom: BorderSide(
-                      color: theme.colorScheme.outline.withOpacity(0.1))),
-            ),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  fmtDayName.format(_selectedDate).toUpperCase(),
-                  style: theme.textTheme.displaySmall?.copyWith(
-                    color: theme.colorScheme.onSurfaceVariant,
-                    fontWeight: FontWeight.w500,
-                    letterSpacing: 2.0,
-                    fontSize: 24,
-                  ),
-                ),
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.baseline,
-                  textBaseline: TextBaseline.alphabetic,
-                  children: [
-                    Flexible(
-                      child: FittedBox(
-                        fit: BoxFit.scaleDown,
-                        child: Text(
-                          fmtDayNum.format(_selectedDate),
-                          style: TextStyle(
-                            fontSize: 80,
-                            fontWeight: FontWeight.bold,
-                            color: theme.colorScheme.onBackground,
-                            height: 1.0,
-                          ),
-                        ),
-                      ),
-                    ),
-                    if (isToday)
-                      Container(
-                        width: 12,
-                        height: 12,
-                        margin: const EdgeInsets.only(left: 4),
-                        decoration: BoxDecoration(
-                            color: theme.colorScheme.error,
-                            shape: BoxShape.circle),
-                      ),
-                  ],
-                ),
-                const SizedBox(height: 16),
-
-                // WEATHER WIDGET
-                if (_weather?.forDate(_selectedDate, DateTime.now()) != null)
-                  Builder(builder: (context) {
-                    final day =
-                        _weather!.forDate(_selectedDate, DateTime.now())!;
-
-                    return Padding(
-                      padding: const EdgeInsets.only(
-                          bottom: 16), // Add spacing before the list
-                      child: Material(
-                        color: theme.brightness == Brightness.dark
-                            ? Colors.black12
-                            : theme.colorScheme.primaryContainer,
-                        borderRadius: BorderRadius.circular(16),
-                        clipBehavior: Clip.antiAlias,
-                        child: InkWell(
-                          onTap: _showLocationSearch,
-                          child: Padding(
-                            padding: const EdgeInsets.all(12),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Icon(Icons.cloud_rounded,
-                                    size: 24,
-                                    color:
-                                        theme.colorScheme.onPrimaryContainer),
-                                const SizedBox(width: 12),
-                                Column(
-                                  crossAxisAlignment:
-                                      CrossAxisAlignment.start,
-                                  children: [
-                                    Text(
-                                      weatherSentence(day, _weatherUnit),
-                                      style: theme.textTheme.titleMedium
-                                          ?.copyWith(
-                                        fontWeight: FontWeight.bold,
-                                        color: theme
-                                            .colorScheme.onPrimaryContainer,
-                                      ),
-                                    ),
-                                    Text(
-                                      '',
-                                      style: theme.textTheme.bodySmall
-                                          ?.copyWith(
-                                              color: theme.colorScheme
-                                                  .onSurfaceVariant),
-                                    )
-                                  ],
-                                )
-                              ],
-                            ),
-                          ),
-                        ),
-                      ),
-                    );
-                  }),
-              ],
-            ),
-          ),
-        ),
-        Expanded(
-          child: events.isEmpty
-              ? Center(
-                  child: Text('No Events',
-                      style: TextStyle(
-                          color: theme.colorScheme.onSurfaceVariant
-                              .withOpacity(0.5))))
-              : ListView.builder(
-                  padding: const EdgeInsets.symmetric(
-                      horizontal: 16, vertical: 16),
-                  itemCount: events.length,
-                  itemBuilder: (context, index) => EventCard(
-                    event: events[index],
-                    onDelete: () =>
-                        _deleteEvent(_selectedDate, events[index]),
-                  ),
-                ),
-        ),
-      ],
-    );
+  void _setDayColumn(bool open) {
+    setState(() => _dayColumnOpen = open);
+    widget.storage.updateSettings({'day_column_open': open});
   }
+
+  Future<void> _loadPlates() async {
+    final names = await _plates.list();
+    final settings = await widget.storage.readSettings();
+    if (!mounted) return;
+    setState(() {
+      _plateNames = names;
+      _plateAssignments = settings['plates'] is Map
+          ? Map<String, dynamic>.from(settings['plates'])
+          : null;
+    });
+  }
+
 }
