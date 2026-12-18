@@ -1,7 +1,8 @@
 /// plate.dart
 ///
-/// The month's picture, shown whole and never cropped: set smaller on a panel
-/// of its own paper colour, like a print mounted on a page. Dimmed at night
+/// The month's picture, shown whole and never cropped, on a panel of its own
+/// paper colour. A 1:2 portrait (800 by 1600) fills the panel at every
+/// window size; other shapes sit on matching paper. Dimmed at night
 /// so a cream print doesn't glare on the slate page.
 
 import 'dart:io';
@@ -51,18 +52,10 @@ class JunePlate extends StatelessWidget {
       child: ColoredBox(
         key: const ValueKey('plate-paper'),
         color: ground,
-        child: LayoutBuilder(
-          builder: (context, box) => Padding(
-            padding: EdgeInsets.symmetric(
-              horizontal: box.maxWidth * 0.1,
-              vertical: box.maxHeight * 0.1,
-            ),
-            child: Center(
-              child: AnimatedSwitcher(
-                duration: still ? Duration.zero : juneFade,
-                child: image,
-              ),
-            ),
+        child: Center(
+          child: AnimatedSwitcher(
+            duration: still ? Duration.zero : juneFade,
+            child: image,
           ),
         ),
       ),
