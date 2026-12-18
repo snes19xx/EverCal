@@ -129,16 +129,6 @@ void main() {
     expect(month.dy, greaterThan(t.getCenter(find.text('31').first).dy));
   });
 
-  testWidgets('at 1000 px month view shows a plate beside an open day',
-      (t) async {
-    size(t, 1000, 650);
-    await t.pumpWidget(app(dayOpen: true, plate: plateFile));
-    await t.pumpAndSettle();
-    final plate = t.getSize(find.byType(JunePlate)).width;
-    expect(plate, greaterThanOrEqualTo(180));
-    expect(1000 - plate - 260, greaterThanOrEqualTo(480));
-  });
-
   testWidgets('week view hides the plate', (t) async {
     size(t, 1920, 1200);
     await t.pumpWidget(
@@ -154,23 +144,24 @@ void main() {
     expect(find.byType(JunePlate), findsNothing);
   });
 
-  testWidgets('full screen scales the month block up', (t) async {
+
+  testWidgets('the plate slot is exactly 1:2 at 1000 by 650', (t) async {
+    size(t, 1000, 650);
+    await t.pumpWidget(app(dayOpen: true, plate: plateFile));
+    await t.pumpAndSettle();
+    final p = t.getSize(find.byType(JunePlate));
+    expect(p.height, 650);
+    expect(p.width, 325);
+    expect(t.takeException(), isNull);
+  });
+
+  testWidgets('the plate slot is exactly 1:2 full screen', (t) async {
     size(t, 1920, 1200);
     await t.pumpWidget(app(dayOpen: true, plate: plateFile));
     await t.pumpAndSettle();
+    final p = t.getSize(find.byType(JunePlate));
+    expect(p.width, 600);
     final gap = t.getCenter(find.text('8')).dy - t.getCenter(find.text('1').first).dy;
     expect(gap, greaterThan(56));
-    final mon = t.getCenter(find.text('Mon')).dx;
-    final sun = t.getCenter(find.text('Sun')).dx;
-    expect(sun - mon, greaterThan(520));
-    expect(t.getSize(find.byType(JunePlate)).width, closeTo(1920 * 0.33, 1));
-  });
-
-  testWidgets('1200 by 760 floating keeps plate, calendar and day', (t) async {
-    size(t, 1200, 760);
-    await t.pumpWidget(app(dayOpen: true, plate: plateFile));
-    await t.pumpAndSettle();
-    expect(t.getSize(find.byType(JunePlate)).width, greaterThan(380));
-    expect(t.takeException(), isNull);
   });
 }

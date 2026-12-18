@@ -51,15 +51,11 @@ void main() {
     expect(find.byType(Image), findsNothing);
   });
 
-  testWidgets('JunePlate shows the whole picture on its paper', (tester) async {
+  testWidgets('JunePlate fills its slot edge to edge', (tester) async {
     final dir = Directory.systemTemp.createTempSync('evercal_plate');
     final f = File('${dir.path}/p.jpg')
-      ..writeAsBytesSync(img.encodeJpg(img.Image(width: 40, height: 60)));
-    await tester.pumpWidget(wrap(JunePlate(
-        file: f, paper: const Color(0xFFF4EEDD))));
-    final image = tester.widget<Image>(find.byType(Image));
-    expect(image.fit, BoxFit.contain);
-    final box = tester.widget<ColoredBox>(find.byKey(const ValueKey('plate-paper')));
-    expect(box.color, const Color(0xFFF4EEDD));
+      ..writeAsBytesSync(img.encodeJpg(img.Image(width: 40, height: 80)));
+    await tester.pumpWidget(wrap(JunePlate(file: f)));
+    expect(tester.widget<Image>(find.byType(Image)).fit, BoxFit.cover);
   });
 }

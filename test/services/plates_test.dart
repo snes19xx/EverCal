@@ -79,20 +79,6 @@ void main() {
     expect(out.height, 1400);
   });
 
-  test('paperColour reads the corner paper of a plate', () async {
-    final page = img.Image(width: 400, height: 600);
-    img.fill(page, color: img.ColorRgb8(250, 246, 235));
-    img.fillRect(page,
-        x1: 100, y1: 200, x2: 300, y2: 400, color: img.ColorRgb8(20, 90, 30));
-    final f = File('${tmp.path}/p.png')..writeAsBytesSync(img.encodePng(page));
-    final name = await store.add(f);
-    final c = await store.paperColour(name);
-    expect(c, isNotNull);
-    expect((c!.$1 - 250).abs(), lessThan(6));
-    expect((c.$2 - 246).abs(), lessThan(6));
-    expect((c.$3 - 235).abs(), lessThan(6));
-  });
-
   test('add leaves a full-bleed picture alone', () async {
     final photo = img.Image(width: 800, height: 600);
     for (var y = 0; y < 600; y++) {

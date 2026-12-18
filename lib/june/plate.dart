@@ -1,9 +1,8 @@
 /// plate.dart
 ///
-/// The month's picture, shown whole and never cropped, on a panel of its own
-/// paper colour. A 1:2 portrait (800 by 1600) fills the panel at every
-/// window size; other shapes sit on matching paper. Dimmed at night
-/// so a cream print doesn't glare on the slate page.
+/// The month's picture. Plates are made at 1:2 (800 by 1600) to match the
+/// slot exactly, so the picture fills it edge to edge as a framed print.
+/// Slightly dimmed at night.
 
 import 'dart:io';
 
@@ -13,11 +12,7 @@ import 'tokens.dart';
 
 class JunePlate extends StatelessWidget {
   final File? file;
-  // The plate's own paper, sampled from its corners; null falls back to the
-  // page paper.
-  final Color? paper;
-
-  const JunePlate({super.key, required this.file, this.paper});
+  const JunePlate({super.key, required this.file});
 
   @override
   Widget build(BuildContext context) {
@@ -25,19 +20,10 @@ class JunePlate extends StatelessWidget {
     if (f == null || !f.existsSync()) return const SizedBox.shrink();
 
     final dark = Theme.of(context).brightness == Brightness.dark;
-    final ground = paper ?? Theme.of(context).scaffoldBackgroundColor;
     final still = MediaQuery.disableAnimationsOf(context);
 
-    final image = Image.file(
-      f,
-      key: ValueKey(f.path),
-      fit: BoxFit.contain,
-      gaplessPlayback: true,
-      errorBuilder: (_, _, _) => const SizedBox.shrink(),
-    );
-
     return TweenAnimationBuilder<double>(
-      tween: Tween(end: dark ? 0.75 : 1.0),
+      tween: Tween(end: dark ? 0.88 : 1.0),
       duration: const Duration(milliseconds: 600),
       curve: juneCalm,
       builder: (context, k, child) => ColorFiltered(
@@ -49,14 +35,16 @@ class JunePlate extends StatelessWidget {
         ]),
         child: child,
       ),
-      child: ColoredBox(
-        key: const ValueKey('plate-paper'),
-        color: ground,
-        child: Center(
-          child: AnimatedSwitcher(
-            duration: still ? Duration.zero : juneFade,
-            child: image,
-          ),
+      child: AnimatedSwitcher(
+        duration: still ? Duration.zero : juneFade,
+        child: Image.file(
+          f,
+          key: ValueKey(f.path),
+          fit: BoxFit.cover,
+          width: double.infinity,
+          height: double.infinity,
+          gaplessPlayback: true,
+          errorBuilder: (_, _, _) => const SizedBox.shrink(),
         ),
       ),
     );

@@ -26,7 +26,6 @@ class JuneHomeLayout extends StatelessWidget {
   final WeatherReport? weather;
   final WeatherUnit unit;
   final File? plate;
-  final Color? platePaper;
   final bool dayColumnOpen;
   final ScrollController weekScroll;
 
@@ -49,7 +48,6 @@ class JuneHomeLayout extends StatelessWidget {
     required this.weather,
     required this.unit,
     required this.plate,
-    this.platePaper,
     required this.dayColumnOpen,
     required this.weekScroll,
     required this.onSelect,
@@ -62,7 +60,7 @@ class JuneHomeLayout extends StatelessWidget {
     required this.onDelete,
   });
 
-  static const double _dayWidth = 260;
+  static const double _dayWidth = 250;
 
   @override
   Widget build(BuildContext context) {
@@ -72,18 +70,15 @@ class JuneHomeLayout extends StatelessWidget {
       body: LayoutBuilder(
         builder: (context, box) {
           if (box.maxWidth < 600) return _narrow(box);
-          // Month only: the hour grid needs the whole width to be readable.
-          // The month block keeps 480 px; the plate takes up to a third of
-          // the window from what's left and steps aside under 180 px.
+          // The plate slot is exactly 1:2, half the window height wide, so
+          // an 800 by 1600 picture drops in whole with nothing to adjust.
+          // Month only, and only while the month block keeps 420 px.
           final isMonth = mode == CalendarViewMode.month;
-          final room = (box.maxWidth - (dayColumnOpen ? _dayWidth : 0) - 480)
-              .clamp(0.0, double.infinity);
-          final plateWidth = (box.maxWidth * 0.33).clamp(0.0, room);
+          final plateWidth = box.maxHeight / 2;
+          final left =
+              box.maxWidth - (dayColumnOpen ? _dayWidth : 0) - plateWidth;
           final showPlate =
-              isMonth &&
-              plate != null &&
-              plate!.existsSync() &&
-              plateWidth >= 180;
+              isMonth && plate != null && plate!.existsSync() && left >= 420;
 
           return Row(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -93,7 +88,7 @@ class JuneHomeLayout extends StatelessWidget {
                   duration: _dur(context),
                   curve: juneCalm,
                   width: plateWidth,
-                  child: JunePlate(file: plate, paper: platePaper),
+                  child: JunePlate(file: plate),
                 ),
               Expanded(
                 child: Padding(

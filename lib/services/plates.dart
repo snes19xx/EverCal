@@ -43,18 +43,7 @@ class PlateStore {
     return name;
   }
 
-  final _paper = <String, (int, int, int)?>{};
-
-  Future<(int, int, int)?> paperColour(String name) async {
-    if (_paper.containsKey(name)) return _paper[name];
-    final f = fileFor(name);
-    if (!await f.exists()) return null;
-    final bytes = await f.readAsBytes();
-    return _paper[name] = await Isolate.run(() => _corners(bytes));
-  }
-
   Future<void> remove(String name) async {
-    _paper.remove(name);
     final f = fileFor(name);
     if (await f.exists()) await f.delete();
   }
@@ -74,23 +63,6 @@ img.Image _fit(img.Image image, int longEdge) {
     return img.copyResize(image, height: longEdge);
   }
   return image;
-}
-
-// The plate's own paper: the average of its four corners, as 0 to 255 RGB.
-(int, int, int)? _corners(List<int> bytes) {
-  final image = img.decodeImage(Uint8List.fromList(bytes));
-  if (image == null) return null;
-  final small = _fit(image, 200);
-  final w = small.width, h = small.height;
-  final px = [
-    small.getPixel(1, 1),
-    small.getPixel(w - 2, 1),
-    small.getPixel(1, h - 2),
-    small.getPixel(w - 2, h - 2),
-  ];
-  int avg(num Function(img.Pixel) f) =>
-      (px.map(f).reduce((a, b) => a + b) / 4).round();
-  return (avg((p) => p.r), avg((p) => p.g), avg((p) => p.b));
 }
 
 String _stem(String filename) {
