@@ -83,4 +83,9 @@ void main() {
     expect(back.endTime, e.endTime);
     expect(back.location, 'Room 5');
   });
+
+  test('a fold at a space keeps the space', () {
+    final lines = unfoldLines('SUMMARY:Seminar on spatial\r\n  data science\r\n');
+    expect(lines, ['SUMMARY:Seminar on spatial data science']);
+  });
 }

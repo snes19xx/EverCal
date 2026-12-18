@@ -80,13 +80,14 @@ List<String> unfoldLines(String content) {
     var line = raw.replaceAll('\r', '');
     if (line.isEmpty) continue;
 
+    // RFC 5545: a fold is the line break plus exactly one space or tab.
     if (line.startsWith(' ') || line.startsWith('\t')) {
-      if (unfolded.isNotEmpty) unfolded.last += line.trimLeft();
+      if (unfolded.isNotEmpty) unfolded.last += line.substring(1);
     } else {
-      unfolded.add(line.trim());
+      unfolded.add(line);
     }
   }
-  return unfolded;
+  return [for (final l in unfolded) l.trim()];
 }
 
 Map<DateTime, List<CalendarEvent>> parseIcs(
