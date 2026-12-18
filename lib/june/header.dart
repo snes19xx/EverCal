@@ -94,23 +94,26 @@ class JuneTitle extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final c = juneOf(context);
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.baseline,
-      textBaseline: TextBaseline.alphabetic,
-      children: [
-        Text(fmtMonth.format(month), style: theme.textTheme.displayMedium),
-        const SizedBox(width: 12),
-        Text(
-          fmtYear.format(month),
-          style: TextStyle(
-            fontFamily: JuneFonts.italic,
-            fontStyle: FontStyle.italic,
-            fontSize: 20,
-            color: c.muted,
+    return FittedBox(
+      fit: BoxFit.scaleDown,
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.baseline,
+        textBaseline: TextBaseline.alphabetic,
+        children: [
+          Text(fmtMonth.format(month), style: theme.textTheme.displayMedium),
+          const SizedBox(width: 12),
+          Text(
+            fmtYear.format(month),
+            style: TextStyle(
+              fontFamily: JuneFonts.italic,
+              fontStyle: FontStyle.italic,
+              fontSize: 20,
+              color: c.muted,
+            ),
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 }

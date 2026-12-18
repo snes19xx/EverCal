@@ -8,6 +8,7 @@ import 'package:flutter/material.dart';
 import '../models.dart';
 import '../services/weather.dart';
 import '../utils.dart';
+import 'calendar_math.dart';
 import 'theme.dart';
 import 'tokens.dart';
 
@@ -147,7 +148,9 @@ class _EventRowState extends State<_EventRow> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      '${fmtTime.format(e.startTime)} to ${fmtTime.format(e.endTime)}',
+                      isAllDay(e)
+                          ? 'All day'
+                          : '${fmtTime.format(e.startTime)} to ${fmtTime.format(e.endTime)}',
                       style: theme.textTheme.labelMedium!.copyWith(
                         fontFeatures: juneTabular,
                         color: st.text.withValues(alpha: 0.75),

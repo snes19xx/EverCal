@@ -60,7 +60,7 @@ class JuneHomeLayout extends StatelessWidget {
     required this.onDelete,
   });
 
-  static const double _dayWidth = 280;
+  static const double _dayWidth = 260;
 
   @override
   Widget build(BuildContext context) {
@@ -70,17 +70,24 @@ class JuneHomeLayout extends StatelessWidget {
       body: LayoutBuilder(
         builder: (context, box) {
           if (box.maxWidth < 600) return _narrow(box);
-          // The calendar keeps at least 560 px; the plate takes up to a third
-          // of what's left and steps aside rather than going under 200 px.
-          final room = (box.maxWidth - (dayColumnOpen ? _dayWidth : 0) - 560)
-              .clamp(0.0, double.infinity);
-          final plateWidth = mode == CalendarViewMode.month
-              ? (box.maxWidth * 0.33).clamp(0.0, room)
-              : (room >= 108 ? 108.0 : 0.0);
+          // The calendar keeps its minimum (480 px for the month block, 560
+          // for the hour grid); the plate takes up to a third (a quarter in
+          // week view) of the window from what's left, and steps aside
+          // rather than becoming a sliver. Tuned so a 1000 px window keeps it.
+          final isMonth = mode == CalendarViewMode.month;
+          final room =
+              (box.maxWidth -
+                      (dayColumnOpen ? _dayWidth : 0) -
+                      (isMonth ? 480 : 560))
+                  .clamp(0.0, double.infinity);
+          final plateWidth = (box.maxWidth * (isMonth ? 0.33 : 0.25)).clamp(
+            0.0,
+            room,
+          );
           final showPlate =
               plate != null &&
               plate!.existsSync() &&
-              plateWidth >= (mode == CalendarViewMode.month ? 200 : 108);
+              plateWidth >= (isMonth ? 180 : 140);
 
           return Row(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -118,7 +125,11 @@ class JuneHomeLayout extends StatelessWidget {
         Expanded(
           child: Align(
             alignment: const Alignment(0, -0.45),
-            child: SingleChildScrollView(child: _monthBlock()),
+            child: LayoutBuilder(
+              builder: (context, b) => SingleChildScrollView(
+                child: _monthBlock(b.maxWidth, b.maxHeight),
+              ),
+            ),
           ),
         )
       else ...[
@@ -134,14 +145,16 @@ class JuneHomeLayout extends StatelessWidget {
     ],
   );
 
-  Widget _monthBlock() => ConstrainedBox(
-    constraints: const BoxConstraints(maxWidth: 520),
+  // The block grows with the window, so full screen reads like a large wall
+  // calendar and a small float stays compact.
+  Widget _monthBlock(double w, double h) => ConstrainedBox(
+    constraints: BoxConstraints(maxWidth: (w * 0.75).clamp(420.0, 680.0)),
     child: Column(
       mainAxisSize: MainAxisSize.min,
       children: [
         JuneTitle(month: month),
-        const SizedBox(height: 40),
-        _grid(),
+        SizedBox(height: (h * 0.05).clamp(28.0, 56.0)),
+        _grid(rowHeight: (h * 0.065).clamp(44.0, 64.0)),
       ],
     ),
   );
@@ -158,8 +171,9 @@ class JuneHomeLayout extends StatelessWidget {
     onSettings: onSettings,
   );
 
-  Widget _grid() => mode == CalendarViewMode.month
+  Widget _grid({double rowHeight = 48}) => mode == CalendarViewMode.month
       ? JuneMonthView(
+          rowHeight: rowHeight,
           month: month,
           selected: selected,
           today: today,
@@ -220,7 +234,7 @@ class JuneHomeLayout extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         if (mode == CalendarViewMode.month)
-          Center(child: _monthBlock())
+          Center(child: _monthBlock(box.maxWidth, 640))
         else
           SizedBox(height: 460, child: _grid()),
         const SizedBox(height: 20),

@@ -129,19 +129,50 @@ void main() {
     expect(month.dy, greaterThan(t.getCenter(find.text('31').first).dy));
   });
 
-  testWidgets('the calendar keeps at least 560 px beside the plate', (t) async {
-    size(t, 1100, 800);
+  testWidgets('at 1000 px month view shows a plate beside an open day',
+      (t) async {
+    size(t, 1000, 650);
     await t.pumpWidget(app(dayOpen: true, plate: plateFile));
     await t.pumpAndSettle();
     final plate = t.getSize(find.byType(JunePlate)).width;
-    expect(plate, lessThanOrEqualTo(1100 * 0.34));
-    expect(1100 - plate - 280, greaterThanOrEqualTo(560));
+    expect(plate, greaterThanOrEqualTo(180));
+    expect(1000 - plate - 260, greaterThanOrEqualTo(480));
   });
 
-  testWidgets('the plate steps aside when it would be under 200 px', (t) async {
-    size(t, 980, 800);
+  testWidgets('at 1000 px week view shows a plate too', (t) async {
+    size(t, 1000, 650);
+    await t.pumpWidget(
+        app(dayOpen: true, plate: plateFile, mode: CalendarViewMode.week));
+    await t.pumpAndSettle();
+    final plate = t.getSize(find.byType(JunePlate)).width;
+    expect(plate, greaterThanOrEqualTo(140));
+    expect(1000 - plate - 260, greaterThanOrEqualTo(560));
+  });
+
+  testWidgets('the plate steps aside when there is no room', (t) async {
+    size(t, 880, 650);
     await t.pumpWidget(app(dayOpen: true, plate: plateFile));
     await t.pumpAndSettle();
     expect(find.byType(JunePlate), findsNothing);
+  });
+
+  testWidgets('full screen scales the month block up', (t) async {
+    size(t, 1920, 1200);
+    await t.pumpWidget(app(dayOpen: true, plate: plateFile));
+    await t.pumpAndSettle();
+    final gap = t.getCenter(find.text('8')).dy - t.getCenter(find.text('1').first).dy;
+    expect(gap, greaterThan(56));
+    final mon = t.getCenter(find.text('Mon')).dx;
+    final sun = t.getCenter(find.text('Sun')).dx;
+    expect(sun - mon, greaterThan(520));
+    expect(t.getSize(find.byType(JunePlate)).width, closeTo(1920 * 0.33, 1));
+  });
+
+  testWidgets('1200 by 760 floating keeps plate, calendar and day', (t) async {
+    size(t, 1200, 760);
+    await t.pumpWidget(app(dayOpen: true, plate: plateFile));
+    await t.pumpAndSettle();
+    expect(t.getSize(find.byType(JunePlate)).width, greaterThan(380));
+    expect(t.takeException(), isNull);
   });
 }

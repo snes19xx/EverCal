@@ -102,4 +102,15 @@ void main() {
     final late = tester.getTopLeft(find.text('Late')).dy;
     expect(early, lessThan(late));
   });
+
+  testWidgets('an all-day event says All day', (tester) async {
+    await tester.pumpWidget(wrap(DateTime(2026, 12, 19), [
+      CalendarEvent(
+          id: 'h',
+          title: 'Deadline',
+          startTime: DateTime(2026, 12, 19),
+          endTime: DateTime(2026, 12, 20)),
+    ]));
+    expect(find.text('All day'), findsOneWidget);
+  });
 }
