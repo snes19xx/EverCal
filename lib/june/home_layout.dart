@@ -70,11 +70,17 @@ class JuneHomeLayout extends StatelessWidget {
       body: LayoutBuilder(
         builder: (context, box) {
           if (box.maxWidth < 600) return _narrow(box);
-          final showPlate =
-              box.maxWidth >= 900 && plate != null && plate!.existsSync();
+          // The calendar keeps at least 560 px; the plate takes up to a third
+          // of what's left and steps aside rather than going under 200 px.
+          final room = (box.maxWidth - (dayColumnOpen ? _dayWidth : 0) - 560)
+              .clamp(0.0, double.infinity);
           final plateWidth = mode == CalendarViewMode.month
-              ? (box.maxWidth * 0.38).clamp(240.0, 640.0)
-              : 108.0;
+              ? (box.maxWidth * 0.33).clamp(0.0, room)
+              : (room >= 108 ? 108.0 : 0.0);
+          final showPlate =
+              plate != null &&
+              plate!.existsSync() &&
+              plateWidth >= (mode == CalendarViewMode.month ? 200 : 108);
 
           return Row(
             crossAxisAlignment: CrossAxisAlignment.stretch,

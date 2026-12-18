@@ -67,4 +67,28 @@ void main() {
   test('resolvePlate with no plates is null', () {
     expect(resolvePlate(5, null, []), isNull);
   });
+
+  test('add trims a plain paper margin around the subject', () async {
+    final page = img.Image(width: 1000, height: 1400);
+    img.fill(page, color: img.ColorRgb8(250, 246, 235));
+    img.fillRect(page,
+        x1: 300, y1: 500, x2: 700, y2: 900, color: img.ColorRgb8(90, 60, 30));
+    final f = File('${tmp.path}/bird.png')..writeAsBytesSync(img.encodePng(page));
+    final out = img.decodeJpg(store.fileFor(await store.add(f)).readAsBytesSync())!;
+    // 400 px subject plus a 12% margin on each side, well under the original.
+    expect(out.width, lessThan(600));
+    expect(out.height, lessThan(600));
+  });
+
+  test('add leaves a full-bleed picture alone', () async {
+    final photo = img.Image(width: 800, height: 600);
+    for (var y = 0; y < 600; y++) {
+      for (var x = 0; x < 800; x++) {
+        photo.setPixelRgb(x, y, (x * 7) % 256, (y * 5) % 256, 120);
+      }
+    }
+    final f = File('${tmp.path}/photo.png')..writeAsBytesSync(img.encodePng(photo));
+    final out = img.decodeJpg(store.fileFor(await store.add(f)).readAsBytesSync())!;
+    expect(out.width, 800);
+  });
 }

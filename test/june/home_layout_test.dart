@@ -128,4 +128,20 @@ void main() {
     expect(settings.dy, greaterThan(900 - 80));
     expect(month.dy, greaterThan(t.getCenter(find.text('31').first).dy));
   });
+
+  testWidgets('the calendar keeps at least 560 px beside the plate', (t) async {
+    size(t, 1100, 800);
+    await t.pumpWidget(app(dayOpen: true, plate: plateFile));
+    await t.pumpAndSettle();
+    final plate = t.getSize(find.byType(JunePlate)).width;
+    expect(plate, lessThanOrEqualTo(1100 * 0.34));
+    expect(1100 - plate - 280, greaterThanOrEqualTo(560));
+  });
+
+  testWidgets('the plate steps aside when it would be under 200 px', (t) async {
+    size(t, 980, 800);
+    await t.pumpWidget(app(dayOpen: true, plate: plateFile));
+    await t.pumpAndSettle();
+    expect(find.byType(JunePlate), findsNothing);
+  });
 }
