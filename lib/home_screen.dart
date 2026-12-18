@@ -14,6 +14,7 @@ import 'package:intl/intl.dart'; // For LineSplitter
 
 import 'models.dart';
 import 'services/ics.dart';
+import 'services/khal.dart';
 import 'services/storage.dart';
 import 'utils.dart';
 import 'components.dart';
@@ -54,6 +55,8 @@ class _CalendarHomeState extends State<CalendarHome> {
   WeatherUnit _weatherUnit = WeatherUnit.celsius;
 
   bool _khalConnected = false;
+  final KhalService _khal = KhalService(
+      home: Platform.environment['HOME'] ?? '', env: Platform.environment);
   bool _khalEnabledByUser = false;
   // At Startup (the default scroll position)
   final ScrollController _weekScrollController =
@@ -359,9 +362,9 @@ class _CalendarHomeState extends State<CalendarHome> {
       _khalEvents = {};
       bool khalConnectedNow = false;
       if (_khalEnabledByUser) {
-        khalConnectedNow = await _verifyKhalConnection();
+        khalConnectedNow = await _khal.verify();
         if (khalConnectedNow) {
-          _khalEvents = await _loadKhalEventsFromVdir();
+          _khalEvents = await _khal.loadEvents();
         } else {
           _khalEnabledByUser = false;
           await widget.storage.updateSettings({'khalEnabled': false});
@@ -383,181 +386,12 @@ class _CalendarHomeState extends State<CalendarHome> {
     }
   }
 
-  // Khal Utils
-
-  String _xdgConfigHome() {
-    final xdg = Platform.environment['XDG_CONFIG_HOME'];
-    if (xdg != null && xdg.trim().isNotEmpty) return xdg.trim();
-    return _joinPath([_homeDir(), '.config']);
-  }
-
-  Future<File?> _findKhalConfigFile() async {
-    final cfgHome = _xdgConfigHome();
-    final candidates = [
-      _joinPath([cfgHome, 'khal', 'config']),
-      _joinPath([cfgHome, 'khal', 'config.ini']),
-      _joinPath([_homeDir(), '.khal', 'khal.conf']),
-    ];
-
-    for (final p in candidates) {
-      final f = File(p);
-      if (await f.exists()) return f;
-    }
-    return null;
-  }
-
-  Future<bool> _verifyKhalConnection() async {
-    try {
-      final version = await Process.run('khal', ['--version']);
-      if (version.exitCode != 0) return false;
-
-      final cfgFile = await _findKhalConfigFile();
-      if (cfgFile == null) return false;
-
-      final raw = await cfgFile.readAsLines();
-      final paths = _extractKhalCalendarPaths(raw);
-      if (paths.isEmpty) return false;
-
-      final expanded = <String>[];
-      for (final p in paths) {
-        expanded.addAll(await _expandCalendarPathPattern(p));
-      }
-
-      for (final p in expanded) {
-        if (await Directory(p).exists()) return true;
-      }
-      return false;
-    } catch (_) {
-      return false;
-    }
-  }
-
-  List<String> _extractKhalCalendarPaths(List<String> lines) {
-    final out = <String>[];
-    for (var line in lines) {
-      line = line.trim();
-      if (line.isEmpty || line.startsWith('#') || line.startsWith(';'))
-        continue;
-
-      final m = RegExp(r'^\s*path\s*=\s*(.+)$', caseSensitive: false)
-          .firstMatch(line);
-      if (m != null) {
-        var val = m.group(1)!.trim();
-        if ((val.startsWith('"') && val.endsWith('"')) ||
-            (val.startsWith("'") && val.endsWith("'"))) {
-          val = val.substring(1, val.length - 1);
-        }
-        val = _expandHomeAndEnv(val);
-        out.add(val);
-      }
-    }
-    return out;
-  }
-
-  String _expandHomeAndEnv(String path) {
-    var p = path.trim();
-    final home = _homeDir();
-    if (p.startsWith('~')) {
-      p = home + p.substring(1);
-    }
-    p = p.replaceAll('\$HOME', home);
-    p = p.replaceAll('{HOME}', home);
-    p = p.replaceAll('\${HOME}', home);
-    return p;
-  }
-
-  Future<List<String>> _expandCalendarPathPattern(String pathPattern) async {
-    if (!pathPattern.contains('*') && !pathPattern.contains('?')) {
-      return [pathPattern];
-    }
-
-    final sep = Platform.pathSeparator;
-    final wildcardIndex = pathPattern.indexOf(RegExp(r'[\*\?]'));
-    final lastSepBeforeWildcard = pathPattern.lastIndexOf(sep, wildcardIndex);
-    if (lastSepBeforeWildcard == -1) return [];
-
-    final parent = pathPattern.substring(0, lastSepBeforeWildcard);
-    final patternSegment = pathPattern.substring(lastSepBeforeWildcard + 1);
-
-    final parentDir = Directory(parent);
-    if (!await parentDir.exists()) return [];
-
-    final escaped = RegExp.escape(patternSegment)
-        .replaceAll(r'\*', '.*')
-        .replaceAll(r'\?', '.');
-    final rx = RegExp('^$escaped\$');
-
-    final matches = <String>[];
-    final entries =
-        await parentDir.list(recursive: false, followLinks: false).toList();
-    for (final ent in entries) {
-      final name = _basename(ent.path);
-      if (rx.hasMatch(name) && ent is Directory) {
-        matches.add(ent.path);
-      }
-    }
-    return matches;
-  }
-
-  Future<Map<DateTime, List<CalendarEvent>>> _loadKhalEventsFromVdir() async {
-    final events = <DateTime, List<CalendarEvent>>{};
-    try {
-      final cfgFile = await _findKhalConfigFile();
-      if (cfgFile == null) return events;
-
-      final raw = await cfgFile.readAsLines();
-      final paths = _extractKhalCalendarPaths(raw);
-
-      final expanded = <String>[];
-      for (final p in paths) {
-        expanded.addAll(await _expandCalendarPathPattern(p));
-      }
-
-      final now = DateTime.now();
-      final minViewable = DateTime(now.year - 1, 1, 1);
-      final maxDate = DateTime(now.year + 2, 12, 31);
-
-      for (final calPath in expanded) {
-        final dir = Directory(calPath);
-        if (!await dir.exists()) continue;
-
-        final ents = await dir.list(recursive: false, followLinks: false).toList();
-        // Filter valid files first
-        final validFiles = ents.whereType<File>().where((e) => e.path.toLowerCase().endsWith('.ics'));
-
-        // Parallel read for contents
-        final contents = await Future.wait(validFiles.map((f) => f.readAsString()));
-
-        // Parse in memory
-        for (String content in contents) {
-          try {
-            final parsed = parseIcs(
-              content,
-              source: EventSource.khal,
-              sourceId: 'khal',
-              minViewable: minViewable,
-              maxDate: maxDate,
-            );
-            parsed.forEach((date, list) {
-              events.putIfAbsent(date, () => []);
-              events[date]!.addAll(list);
-            });
-          } catch (_) {}
-        }
-      }
-      for (final date in events.keys) {
-        events[date]!.sort((a, b) => a.startTime.compareTo(b.startTime));
-      }
-    } catch (_) {}
-    return events;
-  }
-
   Future<void> _connectToKhal() async {
     setState(() {
       _isLoading = true;
       _errorMessage = null;
     });
-    final ok = await _verifyKhalConnection();
+    final ok = await _khal.verify();
     if (!ok) {
       if (mounted) {
         setState(() {
@@ -573,7 +407,7 @@ class _CalendarHomeState extends State<CalendarHome> {
     _khalEnabledByUser = true;
     await widget.storage.updateSettings({'khalEnabled': true});
     _khalConnected = true;
-    _khalEvents = await _loadKhalEventsFromVdir();
+    _khalEvents = await _khal.loadEvents();
     final merged = mergeEventMaps(
         mergeEventMaps(_manualEvents, _importedEvents), _khalEvents);
     if (mounted) {
@@ -588,7 +422,7 @@ class _CalendarHomeState extends State<CalendarHome> {
 
   Future<void> _refreshKhalConnectionState() async {
     if (!_khalEnabledByUser) return;
-    final ok = await _verifyKhalConnection();
+    final ok = await _khal.verify();
     if (!ok) {
       _khalEnabledByUser = false;
       _khalConnected = false;
