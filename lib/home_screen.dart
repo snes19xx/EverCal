@@ -13,18 +13,21 @@ import 'package:file_picker/file_picker.dart';
 import 'package:intl/intl.dart'; // For LineSplitter
 
 import 'models.dart';
+import 'services/storage.dart';
 import 'utils.dart';
 import 'components.dart';
 import 'calendar_views.dart';
 import 'dialogs.dart';
 
 class CalendarHome extends StatefulWidget {
+  final Storage storage;
   final VoidCallback onThemeToggle;
   final bool isDarkMode;
   final IconData currentIcon;
 
   const CalendarHome({
     super.key,
+    required this.storage,
     required this.onThemeToggle,
     required this.isDarkMode,
     required this.currentIcon,
@@ -117,23 +120,6 @@ class _CalendarHomeState extends State<CalendarHome> {
     return parts.where((p) => p.isNotEmpty).join(sep);
   }
 
-  Directory _baseDir() =>
-      Directory(_joinPath([_homeDir(), 'Documents', 'EverCal']));
-  Directory _manualDir() => Directory(_joinPath([_baseDir().path, 'manual']));
-  Directory _importsDir() => Directory(_joinPath([_baseDir().path, 'imports']));
-  File _manualFile() => File(_joinPath([_manualDir().path, 'manual.ics']));
-  File _settingsFile() => File(_joinPath([_baseDir().path, 'settings.json']));
-
-  Future<void> _ensureDirs() async {
-    if (!await _baseDir().exists()) await _baseDir().create(recursive: true);
-    if (!await _manualDir().exists()) {
-      await _manualDir().create(recursive: true);
-    }
-    if (!await _importsDir().exists()) {
-      await _importsDir().create(recursive: true);
-    }
-  }
-
   String _basename(String path) {
     final sep = Platform.pathSeparator;
     final parts = path.split(sep);
@@ -145,23 +131,6 @@ class _CalendarHomeState extends State<CalendarHome> {
     return name.replaceAll(bad, '_').trim();
   }
 
-  Future<Map<String, dynamic>> _readSettings() async {
-    try {
-      final f = _settingsFile();
-      if (!await f.exists()) return {};
-      final raw = await f.readAsString();
-      final decoded = json.decode(raw);
-      if (decoded is Map<String, dynamic>) return decoded;
-    } catch (_) {}
-    return {};
-  }
-
-  Future<void> _writeSettings(Map<String, dynamic> settings) async {
-    try {
-      await _settingsFile().writeAsString(json.encode(settings));
-    } catch (_) {}
-  }
-
   // Toggle View Mode
   Future<void> _toggleViewMode() async {
     setState(() {
@@ -170,16 +139,14 @@ class _CalendarHomeState extends State<CalendarHome> {
           : CalendarViewMode.month;
     });
 
-    final settings = await _readSettings();
-    settings['calendar_view'] = _viewMode.name;
-    await _writeSettings(settings);
+    await widget.storage.updateSettings({'calendar_view': _viewMode.name});
   }
 
   // Weather with configurable temperature units
   Future<void> _loadWeather() async {
     try {
       // Load Settings & Unit
-      final settings = await _readSettings();
+      final settings = await widget.storage.readSettings();
 
       // Load View Mode
       final savedView = settings['calendar_view'];
@@ -282,7 +249,7 @@ class _CalendarHomeState extends State<CalendarHome> {
     if (result == null) return;
 
     // PROCESS RESULTS
-    final settings = await _readSettings();
+    final settings = <String, dynamic>{};
     bool needsRefresh = false;
 
     // Save Unit
@@ -294,8 +261,8 @@ class _CalendarHomeState extends State<CalendarHome> {
 
     // For Auto-Detect Flag
     if (result['useAuto'] == true) {
-      settings.remove('weather_lat');
-      settings.remove('weather_lon');
+      settings['weather_lat'] = null;
+      settings['weather_lon'] = null;
       needsRefresh = true;
       if (mounted)
         ScaffoldMessenger.of(context).showSnackBar(
@@ -327,7 +294,7 @@ class _CalendarHomeState extends State<CalendarHome> {
       } catch (_) {}
     }
 
-    await _writeSettings(settings);
+    await widget.storage.updateSettings(settings);
     if (needsRefresh) _loadWeather();
   }
 
@@ -339,14 +306,14 @@ class _CalendarHomeState extends State<CalendarHome> {
     });
 
     try {
-      await _ensureDirs();
+      await widget.storage.ensureDirs();
 
-      final settings = await _readSettings();
+      final settings = await widget.storage.readSettings();
       _khalEnabledByUser = settings['khalEnabled'] == true;
 
       // Manual (ICS)
       _manualEvents = {};
-      final mFile = _manualFile();
+      final mFile = widget.storage.manualFile;
       if (await mFile.exists()) {
         final content = await mFile.readAsString();
         _manualEvents =
@@ -355,7 +322,7 @@ class _CalendarHomeState extends State<CalendarHome> {
 
       // Imports (JSON)
       _importedEvents = {};
-      final iDir = _importsDir();
+      final iDir = widget.storage.importsDir;
       if (await iDir.exists()) {
         final files =
             await iDir.list(recursive: false, followLinks: false).toList();
@@ -410,7 +377,7 @@ class _CalendarHomeState extends State<CalendarHome> {
           _khalEvents = await _loadKhalEventsFromVdir();
         } else {
           _khalEnabledByUser = false;
-          await _writeSettings({'khalEnabled': false});
+          await widget.storage.updateSettings({'khalEnabled': false});
         }
       }
       _khalConnected = khalConnectedNow;
@@ -664,7 +631,7 @@ class _CalendarHomeState extends State<CalendarHome> {
       return;
     }
     _khalEnabledByUser = true;
-    await _writeSettings({'khalEnabled': true});
+    await widget.storage.updateSettings({'khalEnabled': true});
     _khalConnected = true;
     _khalEvents = await _loadKhalEventsFromVdir();
     final merged = _mergeEventMaps(
@@ -686,7 +653,7 @@ class _CalendarHomeState extends State<CalendarHome> {
       _khalEnabledByUser = false;
       _khalConnected = false;
       _khalEvents = {};
-      await _writeSettings({'khalEnabled': false});
+      await widget.storage.updateSettings({'khalEnabled': false});
       final merged = _mergeEventMaps(_manualEvents, _importedEvents);
       if (mounted) setState(() => _events = merged);
     }
@@ -780,10 +747,10 @@ class _CalendarHomeState extends State<CalendarHome> {
   }
 
   Future<void> _viewImports() async {
-    await _ensureDirs();
+    await widget.storage.ensureDirs();
     final theme = Theme.of(context);
     final files =
-        await _importsDir().list(recursive: false, followLinks: false).toList();
+        await widget.storage.importsDir.list(recursive: false, followLinks: false).toList();
     files.sort(
         (a, b) => b.statSync().modified.compareTo(a.statSync().modified));
     final onlyJson = files
@@ -1053,7 +1020,7 @@ class _CalendarHomeState extends State<CalendarHome> {
 
     // IMPORTED EVENTS 
     else if (event.source == EventSource.imported && event.sourceId != null) {
-      final file = File(_joinPath([_importsDir().path, event.sourceId!]));
+      final file = File(_joinPath([widget.storage.importsDir.path, event.sourceId!]));
       
       // Identify the group ID (strip the _r suffix)
       final masterId = event.id.contains('_r') ? event.id.split('_r')[0] : event.id;
@@ -1122,8 +1089,8 @@ class _CalendarHomeState extends State<CalendarHome> {
 
 
   Future<void> _saveManualEventsToDisk() async {
-    await _ensureDirs();
-    final file = _manualFile();
+    await widget.storage.ensureDirs();
+    final file = widget.storage.manualFile;
     final buffer = StringBuffer();
     buffer.writeln('BEGIN:VCALENDAR\nVERSION:2.0\nPRODID:-//EverCal Manual//EN');
 
@@ -1178,7 +1145,7 @@ class _CalendarHomeState extends State<CalendarHome> {
       final path = picked.path;
       if (path == null) return;
 
-      await _ensureDirs();
+      await widget.storage.ensureDirs();
       final originalName =
           _sanitizeFilename(picked.name.isNotEmpty ? picked.name : 'import.ics');
       final stamp = DateFormat('yyyyMMdd_HHmmss').format(DateTime.now());
@@ -1186,7 +1153,7 @@ class _CalendarHomeState extends State<CalendarHome> {
       final destName = originalName.toLowerCase().endsWith('.ics')
           ? '${originalName.substring(0, originalName.length - 4)}_$stamp.json'
           : '${originalName}_$stamp.json';
-      final destPath = _joinPath([_importsDir().path, destName]);
+      final destPath = _joinPath([widget.storage.importsDir.path, destName]);
 
       final content = await File(path).readAsString();
 

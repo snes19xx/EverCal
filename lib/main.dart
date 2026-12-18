@@ -7,9 +7,9 @@
 import 'package:flutter/material.dart';
 import 'dart:io';
 import 'dart:async';
-import 'dart:convert';
 import 'models.dart';
 import 'home_screen.dart';
+import 'services/storage.dart';
 
 void main() {
   runApp(const MyCalendarApp());
@@ -27,6 +27,7 @@ class _MyCalendarAppState extends State<MyCalendarApp> {
   ThemeMode _effectiveThemeMode = ThemeMode.dark; // Default theme
   StreamSubscription<FileSystemEvent>? _themeFileSubscription;
   WeatherUnit _weatherUnit = WeatherUnit.celsius; // Default weather unit
+  final Storage _storage = Storage.forHome();
 
   String get _stateFilePath {
     final home = Platform.environment['HOME'] ?? '';
@@ -45,42 +46,11 @@ class _MyCalendarAppState extends State<MyCalendarApp> {
     super.dispose();
   }
 // ------------------------------------------------------------------------------------------------------------------------------------
-  //  I/O helpers for scope issues
-  String _homeDir() => Platform.environment['HOME'] ?? '';
-
-  String _joinPath(List<String> parts) {
-    final sep = Platform.pathSeparator;
-    return parts.where((p) => p.isNotEmpty).join(sep);
-  }
-
-  Directory _baseDir() =>
-      Directory(_joinPath([_homeDir(), 'Documents', 'EverCal']));
-  File _settingsFile() => File(_joinPath([_baseDir().path, 'settings.json']));
-
-  Future<Map<String, dynamic>> _readSettings() async {
-    try {
-      final f = _settingsFile();
-      if (!await f.exists()) return {};
-      final raw = await f.readAsString();
-      final decoded = json.decode(raw);
-      if (decoded is Map<String, dynamic>) return decoded;
-    } catch (_) {}
-    return {};
-  }
-
-  Future<void> _writeSettings(Map<String, dynamic> settings) async {
-    try {
-      final dir = _baseDir();
-      if (!await dir.exists()) await dir.create(recursive: true);
-      await _settingsFile().writeAsString(json.encode(settings));
-    } catch (_) {}
-  }
-// ------------------------------------------------------------------------------------------------------------------------------------
   // Theme states are persistent
   Future<void> _initThemeOnBoot() async {
     
     // Check JSON settings first
-    final settings = await _readSettings();
+    final settings = await _storage.readSettings();
     final mode = settings['theme_mode'] ?? 'auto';
     final savedUnit = settings['weather_unit'];
     if (savedUnit == 'fahrenheit')
@@ -108,7 +78,7 @@ class _MyCalendarAppState extends State<MyCalendarApp> {
 
   // Cycle theme: Dark - Light - Auto - Dark
   Future<void> _cycleTheme() async {
-    final settings = await _readSettings();
+    final settings = <String, dynamic>{};
 
     setState(() {
       if (_themeSetting == AppThemeSetting.dark) {
@@ -126,7 +96,7 @@ class _MyCalendarAppState extends State<MyCalendarApp> {
       }
     });
 
-    await _writeSettings(settings);
+    await _storage.updateSettings(settings);
   }
 // Manual theme Mode
   void _updateManualTheme(ThemeMode mode) {
@@ -266,6 +236,7 @@ class _MyCalendarAppState extends State<MyCalendarApp> {
       darkTheme: darkTheme,
       themeMode: _effectiveThemeMode, // Mode from above
       home: CalendarHome(
+        storage: _storage,
         onThemeToggle: _cycleTheme,
         isDarkMode: _effectiveThemeMode == ThemeMode.dark,
         currentIcon: _currentThemeIcon,
