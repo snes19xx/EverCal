@@ -46,3 +46,4 @@ app.*.map.json
 /manual/
 /settings.json
 /.superpowers/
+/plates/
