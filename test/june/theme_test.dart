@@ -14,11 +14,27 @@ void main() {
     expect(t.c.accent, const Color(0xFFA7C080));
   });
 
-  test('no event colour equals accent or alert in either mode', () {
-    for (final c in [JuneColors.light, JuneColors.dark]) {
-      expect(c.events, isNot(contains(c.accent)));
-      expect(c.events, isNot(contains(c.alert)));
-    }
+  test('light event fills are June pale area fills in order', () {
+    expect(JuneColors.light.events, const [
+      Color(0xFFC9B27C),
+      Color(0xFFA8C0B0),
+      Color(0xFFD6A99A),
+      Color(0xFF9FB2C8),
+      Color(0xFFB8A6C4),
+      Color(0xFFD3CF9C),
+      Color(0xFFC9C6C0),
+    ]);
+  });
+
+  test('dark event colours are June dark-ground colours in order', () {
+    expect(JuneColors.dark.events, const [
+      Color(0xFF9DB4DC),
+      Color(0xFFD9736A),
+      Color(0xFF6FA883),
+      Color(0xFFD8B25E),
+      Color(0xFFB98BB0),
+      Color(0xFFE6DDC5),
+    ]);
   });
 
   test('eventColor is stable for a title', () {

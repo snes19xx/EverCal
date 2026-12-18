@@ -2,6 +2,8 @@
 ///
 /// Monday-first date helpers shared by the month grid, week view and picker.
 
+import '../models.dart';
+
 DateTime dayOf(DateTime d) => DateTime(d.year, d.month, d.day);
 
 DateTime weekStart(DateTime d) =>
@@ -30,3 +32,11 @@ List<DateTime> monthGrid(DateTime month) {
 
 bool sameDay(DateTime a, DateTime b) =>
     a.year == b.year && a.month == b.month && a.day == b.day;
+
+// Midnight to midnight, a day or more: how ICS writes VALUE=DATE events.
+bool isAllDay(CalendarEvent e) {
+  final s = e.startTime;
+  final t = e.endTime;
+  final midnight = s.hour == 0 && s.minute == 0 && t.hour == 0 && t.minute == 0;
+  return midnight && !dayOf(t).isBefore(DateTime(s.year, s.month, s.day + 1));
+}

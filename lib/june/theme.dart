@@ -97,3 +97,26 @@ JuneColors juneOf(BuildContext context) =>
 
 Color eventColor(JuneColors c, String title) =>
     c.events[title.hashCode.abs() % c.events.length];
+
+class EventStyle {
+  final Color fill;
+  final Color edge;
+  final Color text;
+  const EventStyle(this.fill, this.edge, this.text);
+}
+
+// Light paper takes the pale fill as is with ink on it. On slate the
+// dark-ground colour is laid thin with a full-strength edge, so it stays a
+// mark on the ground rather than a lit tile.
+EventStyle eventStyle(BuildContext context, String title) {
+  final c = juneOf(context);
+  final colour = eventColor(c, title);
+  if (Theme.of(context).brightness == Brightness.dark) {
+    return EventStyle(
+      colour.withValues(alpha: 0.22),
+      colour.withValues(alpha: 0.75),
+      c.ink,
+    );
+  }
+  return EventStyle(colour, colour, c.ink);
+}

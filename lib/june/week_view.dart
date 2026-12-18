@@ -52,6 +52,23 @@ class JuneWeekView extends StatelessWidget {
             ],
           ),
         ),
+        if (days.any((d) => _allDay(d).isNotEmpty))
+          Padding(
+            padding: const EdgeInsets.only(left: _timeCol, bottom: 8),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                for (final d in days)
+                  Expanded(
+                    child: Column(
+                      children: [
+                        for (final e in _allDay(d)) _allDayChip(context, e),
+                      ],
+                    ),
+                  ),
+              ],
+            ),
+          ),
         Container(height: 1, color: c.rule),
         Expanded(
           child: ScrollConfiguration(
@@ -169,7 +186,7 @@ class JuneWeekView extends StatelessWidget {
     final c = juneOf(context);
     final list =
         (events[day] ?? const <CalendarEvent>[])
-            .where((e) => !e.isHidden)
+            .where((e) => !e.isHidden && !isAllDay(e))
             .toList()
           ..sort((a, b) => a.startTime.compareTo(b.startTime));
     if (list.isEmpty) return const [];
@@ -193,7 +210,7 @@ class JuneWeekView extends StatelessWidget {
             ? e.endTime.hour + e.endTime.minute / 60
             : 24.0;
         final h = ((end - start).clamp(0.25, 24.0)) * _hourHeight;
-        final colour = eventColor(c, e.title);
+        final st = eventStyle(context, e.title);
         out.add(
           Positioned(
             key: ValueKey('block-${e.id}'),
@@ -209,8 +226,8 @@ class JuneWeekView extends StatelessWidget {
                   clipBehavior: Clip.hardEdge,
                   padding: const EdgeInsets.fromLTRB(6, 3, 4, 2),
                   decoration: BoxDecoration(
-                    color: colour.withValues(alpha: 0.14),
-                    border: Border.all(color: colour.withValues(alpha: 0.7)),
+                    color: st.fill,
+                    border: Border.all(color: st.edge),
                     borderRadius: BorderRadius.circular(2),
                   ),
                   child: Text(
@@ -218,7 +235,7 @@ class JuneWeekView extends StatelessWidget {
                     maxLines: h < 40 ? 1 : 3,
                     overflow: TextOverflow.ellipsis,
                     style: theme.textTheme.labelMedium!.copyWith(
-                      color: c.ink,
+                      color: st.text,
                       height: 1.25,
                     ),
                   ),
@@ -230,6 +247,34 @@ class JuneWeekView extends StatelessWidget {
       }
     }
     return out;
+  }
+
+  List<CalendarEvent> _allDay(DateTime d) =>
+      (events[d] ?? const <CalendarEvent>[])
+          .where((e) => !e.isHidden && isAllDay(e))
+          .toList();
+
+  Widget _allDayChip(BuildContext context, CalendarEvent e) {
+    final st = eventStyle(context, e.title);
+    return Container(
+      key: ValueKey('allday-${e.id}'),
+      margin: const EdgeInsets.fromLTRB(2, 0, 2, 3),
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+      width: double.infinity,
+      decoration: BoxDecoration(
+        color: st.fill,
+        border: Border.all(color: st.edge),
+        borderRadius: BorderRadius.circular(2),
+      ),
+      child: Text(
+        e.title,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: Theme.of(
+          context,
+        ).textTheme.labelMedium!.copyWith(color: st.text),
+      ),
+    );
   }
 
   Widget _nowLine(JuneColors c, List<DateTime> days, double colW) {

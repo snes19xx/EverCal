@@ -30,8 +30,8 @@ class JuneColors {
     required this.events,
   });
 
-  // Event colours carry no green and no alert red, so a mark never reads as
-  // "you are here" or "destructive".
+  // Event fills are June's own categorical sets: the pale area fills on
+  // light paper, the dark-ground set on slate. Used in palette order.
   static const light = JuneColors(
     paper: Color(0xFFFDFBF7),
     ink: Color(0xFF2D353B),
@@ -42,13 +42,13 @@ class JuneColors {
     accentDeep: Color(0xFF356B3A),
     alert: Color(0xFFC94040),
     events: [
-      Color(0xFF1E3765),
-      Color(0xFF8A6D1D),
-      Color(0xFF6B3A5B),
-      Color(0xFF5C6FA3),
-      Color(0xFF96584E),
-      Color(0xFF243C4D),
-      Color(0xFFB08A4A),
+      Color(0xFFC9B27C),
+      Color(0xFFA8C0B0),
+      Color(0xFFD6A99A),
+      Color(0xFF9FB2C8),
+      Color(0xFFB8A6C4),
+      Color(0xFFD3CF9C),
+      Color(0xFFC9C6C0),
     ],
   );
 
@@ -62,13 +62,12 @@ class JuneColors {
     accentDeep: Color(0xFFA7C080),
     alert: Color(0xFFE67E80),
     events: [
-      Color(0xFF7FBBB3),
-      Color(0xFFDBBC7F),
-      Color(0xFFD699B6),
-      Color(0xFFE69875),
-      Color(0xFF9FB2C8),
-      Color(0xFFB8A6C4),
-      Color(0xFFC9B27C),
+      Color(0xFF9DB4DC),
+      Color(0xFFD9736A),
+      Color(0xFF6FA883),
+      Color(0xFFD8B25E),
+      Color(0xFFB98BB0),
+      Color(0xFFE6DDC5),
     ],
   );
 
@@ -83,9 +82,8 @@ class JuneColors {
       accent: l(a.accent, b.accent),
       accentDeep: l(a.accentDeep, b.accentDeep),
       alert: l(a.alert, b.alert),
-      events: [
-        for (var i = 0; i < a.events.length; i++) l(a.events[i], b.events[i]),
-      ],
+      // The two sets differ in length, so I swap rather than blend them.
+      events: t < 0.5 ? a.events : b.events,
     );
   }
 }

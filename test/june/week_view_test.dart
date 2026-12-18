@@ -103,4 +103,18 @@ void main() {
     expect(t.takeException(), isNull);
     expect(find.text('Gym'), findsNWidgets(2));
   });
+
+  testWidgets('all-day events sit in the strip, not the hour grid', (t) async {
+    await t.pumpWidget(wrap(DateTime(2026, 12, 16), {
+      DateTime(2026, 12, 18): [
+        CalendarEvent(
+            id: 'h',
+            title: 'Holiday',
+            startTime: DateTime(2026, 12, 18),
+            endTime: DateTime(2026, 12, 19))
+      ],
+    }));
+    expect(find.byKey(const ValueKey('allday-h')), findsOneWidget);
+    expect(find.byKey(const ValueKey('block-h')), findsNothing);
+  });
 }

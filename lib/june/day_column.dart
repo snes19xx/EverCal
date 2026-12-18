@@ -126,69 +126,84 @@ class _EventRowState extends State<_EventRow> {
     final c = juneOf(context);
     final e = widget.event;
 
+    final st = eventStyle(context, e.title);
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTap: () => setState(() => _open = !_open),
       child: MouseRegion(
         cursor: SystemMouseCursors.click,
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    '${fmtTime.format(e.startTime)} to ${fmtTime.format(e.endTime)}',
-                    style: theme.textTheme.labelMedium!.copyWith(
-                      fontFeatures: juneTabular,
+        child: Container(
+          padding: const EdgeInsets.fromLTRB(12, 9, 10, 10),
+          decoration: BoxDecoration(
+            color: st.fill,
+            border: Border.all(color: st.edge),
+            borderRadius: BorderRadius.circular(2),
+          ),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      '${fmtTime.format(e.startTime)} to ${fmtTime.format(e.endTime)}',
+                      style: theme.textTheme.labelMedium!.copyWith(
+                        fontFeatures: juneTabular,
+                        color: st.text.withValues(alpha: 0.75),
+                      ),
                     ),
-                  ),
-                  const SizedBox(height: 2),
-                  Text(e.title, style: theme.textTheme.titleMedium),
-                  AnimatedSize(
-                    duration: const Duration(milliseconds: 300),
-                    curve: juneCalm,
-                    alignment: Alignment.topLeft,
-                    child: !_open
-                        ? const SizedBox(width: double.infinity)
-                        : Padding(
-                            padding: const EdgeInsets.only(top: 6),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                if (e.location != null)
-                                  Text(
-                                    e.location!,
-                                    style: theme.textTheme.bodyMedium,
+                    const SizedBox(height: 2),
+                    Text(
+                      e.title,
+                      style: theme.textTheme.titleMedium!.copyWith(
+                        color: st.text,
+                      ),
+                    ),
+                    AnimatedSize(
+                      duration: const Duration(milliseconds: 300),
+                      curve: juneCalm,
+                      alignment: Alignment.topLeft,
+                      child: !_open
+                          ? const SizedBox(width: double.infinity)
+                          : Padding(
+                              padding: const EdgeInsets.only(top: 6),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  if (e.location != null)
+                                    Text(
+                                      e.location!,
+                                      style: theme.textTheme.bodyMedium,
+                                    ),
+                                  if (e.description != null)
+                                    Text(
+                                      e.description!,
+                                      style: theme.textTheme.bodySmall,
+                                    ),
+                                  const SizedBox(height: 6),
+                                  _TextLink(
+                                    label: 'Delete',
+                                    color: c.alert,
+                                    onTap: widget.onDelete,
                                   ),
-                                if (e.description != null)
-                                  Text(
-                                    e.description!,
-                                    style: theme.textTheme.bodySmall,
-                                  ),
-                                const SizedBox(height: 6),
-                                _TextLink(
-                                  label: 'Delete',
-                                  color: c.alert,
-                                  onTap: widget.onDelete,
-                                ),
-                              ],
+                                ],
+                              ),
                             ),
-                          ),
-                  ),
-                ],
+                    ),
+                  ],
+                ),
               ),
-            ),
-            Padding(
-              padding: const EdgeInsets.only(left: 8, top: 14),
-              // June's disclosure: a plus, or a true minus once open.
-              child: Text(
-                _open ? '−' : '+',
-                style: theme.textTheme.bodyLarge!.copyWith(color: c.muted),
+              Padding(
+                padding: const EdgeInsets.only(left: 8, top: 14),
+                // June's disclosure: a plus, or a true minus once open.
+                child: Text(
+                  _open ? '−' : '+',
+                  style: theme.textTheme.bodyLarge!.copyWith(color: st.text),
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
