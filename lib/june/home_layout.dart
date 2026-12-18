@@ -7,7 +7,6 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 
-import '../calendar_views.dart';
 import '../models.dart';
 import '../services/weather.dart';
 import 'day_column.dart';
@@ -15,6 +14,7 @@ import 'header.dart';
 import 'month_view.dart';
 import 'plate.dart';
 import 'theme.dart';
+import 'week_view.dart';
 import 'tokens.dart';
 
 class JuneHomeLayout extends StatelessWidget {
@@ -132,12 +132,13 @@ class JuneHomeLayout extends StatelessWidget {
           events: events,
           onSelect: onSelect,
         )
-      : WeekView(
-          focusedMonth: month,
-          selectedDate: selected,
+      : JuneWeekView(
+          anyDayInWeek: month,
+          selected: selected,
+          today: today,
           events: events,
-          scrollController: weekScroll,
-          onDateSelected: onSelect,
+          onSelect: onSelect,
+          scroll: weekScroll,
         );
 
   Widget _dayColumn() => JuneDayColumn(
