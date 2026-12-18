@@ -134,12 +134,6 @@ class _EventRowState extends State<_EventRow> {
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Container(
-              width: 3,
-              height: 14,
-              margin: const EdgeInsets.only(top: 3, right: 10),
-              color: eventColor(c, e.title),
-            ),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,

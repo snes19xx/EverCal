@@ -19,10 +19,11 @@ class JunePlate extends StatelessWidget {
     if (f == null || !f.existsSync()) return const SizedBox.shrink();
 
     final dark = Theme.of(context).brightness == Brightness.dark;
-    final dpr = MediaQuery.devicePixelRatioOf(context);
 
     return LayoutBuilder(
       builder: (context, box) {
+        // Plates are already 1600 px at most, so I decode them whole: sizing
+        // the decode to a narrow band made cover-fit stretch a tiny image.
         final image = Image.file(
           f,
           key: ValueKey(f.path),
@@ -30,9 +31,6 @@ class JunePlate extends StatelessWidget {
           width: box.maxWidth,
           height: box.maxHeight,
           gaplessPlayback: true,
-          cacheWidth: box.maxWidth.isFinite
-              ? (box.maxWidth * dpr).round()
-              : null,
           errorBuilder: (_, _, _) => const SizedBox.shrink(),
         );
 
