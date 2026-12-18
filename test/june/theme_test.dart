@@ -58,4 +58,18 @@ void main() {
     expect(t.headlineSmall!.fontFamily, JuneFonts.serif);
     expect(t.titleLarge!.fontFamily, JuneFonts.serif);
   });
+
+  test('dark event marks are mixed into slate, never full strength', () {
+    final c = JuneColors.dark;
+    final colour = eventColor(c, 'Gym');
+    final st = eventStyleFor(c, 'Gym', Brightness.dark);
+    expect(st.fill, Color.lerp(c.paper, colour, 0.16));
+    expect(st.edge, Color.lerp(c.paper, colour, 0.3));
+    expect(st.fill.a, 1.0);
+  });
+
+  test('light event fills are used as they are', () {
+    final c = JuneColors.light;
+    expect(eventStyleFor(c, 'Gym', Brightness.light).fill, eventColor(c, 'Gym'));
+  });
 }

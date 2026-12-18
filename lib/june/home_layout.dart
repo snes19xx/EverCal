@@ -108,7 +108,6 @@ class JuneHomeLayout extends StatelessWidget {
   Widget _calendar() => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
-      _header(),
       if (mode == CalendarViewMode.month)
         Expanded(
           child: Align(
@@ -117,7 +116,6 @@ class JuneHomeLayout extends StatelessWidget {
           ),
         )
       else ...[
-        const SizedBox(height: 20),
         Align(
           alignment: Alignment.centerLeft,
           child: JuneTitle(month: month),
@@ -125,6 +123,8 @@ class JuneHomeLayout extends StatelessWidget {
         const SizedBox(height: 24),
         Expanded(child: _grid()),
       ],
+      const SizedBox(height: 20),
+      _header(),
     ],
   );
 
@@ -213,12 +213,12 @@ class JuneHomeLayout extends StatelessWidget {
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _header(),
-        const SizedBox(height: 24),
         if (mode == CalendarViewMode.month)
           Center(child: _monthBlock())
         else
           SizedBox(height: 460, child: _grid()),
+        const SizedBox(height: 20),
+        _header(),
         if (dayColumnOpen) ...[
           const SizedBox(height: 32),
           SizedBox(height: 480, child: _dayColumn()),

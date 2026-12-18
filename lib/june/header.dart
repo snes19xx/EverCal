@@ -47,35 +47,40 @@ class JuneHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     final isMonth = mode == CalendarViewMode.month;
 
+    // One line; on a narrow window it scales down rather than wrapping.
     return Align(
       alignment: Alignment.centerRight,
-      child: Wrap(
-        spacing: 28,
-        runSpacing: 10,
-        crossAxisAlignment: WrapCrossAlignment.center,
-        children: [
-          _group([
-            HeaderLink(
-              'Month',
-              active: isMonth,
-              onTap: isMonth ? null : onToggleMode,
-            ),
-            HeaderLink(
-              'Week',
-              active: !isMonth,
-              onTap: isMonth ? onToggleMode : null,
-            ),
-          ]),
-          _group([
-            HeaderLink('\u2039', onTap: onPrev, big: true),
-            HeaderLink('\u203A', onTap: onNext, big: true),
-          ], gap: 18),
-          _group([
-            HeaderLink('Day', active: dayColumnOpen, onTap: onToggleDay),
-            HeaderLink('Add', onTap: onAdd),
-            HeaderLink('Settings', onTap: onSettings),
-          ]),
-        ],
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        alignment: Alignment.centerRight,
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            _group([
+              HeaderLink(
+                'Month',
+                active: isMonth,
+                onTap: isMonth ? null : onToggleMode,
+              ),
+              HeaderLink(
+                'Week',
+                active: !isMonth,
+                onTap: isMonth ? onToggleMode : null,
+              ),
+            ]),
+            const SizedBox(width: 28),
+            _group([
+              HeaderLink('\u2039', onTap: onPrev, big: true),
+              HeaderLink('\u203A', onTap: onNext, big: true),
+            ], gap: 18),
+            const SizedBox(width: 28),
+            _group([
+              HeaderLink('Day', active: dayColumnOpen, onTap: onToggleDay),
+              HeaderLink('Add', onTap: onAdd),
+              HeaderLink('Settings', onTap: onSettings),
+            ]),
+          ],
+        ),
       ),
     );
   }

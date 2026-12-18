@@ -117,4 +117,15 @@ void main() {
     final grid = t.getCenter(find.text('Thu'));
     expect((title.dx - grid.dx).abs(), lessThan(40));
   });
+
+  testWidgets('controls sit on one line at the bottom right', (t) async {
+    size(t, 1400, 900);
+    await t.pumpWidget(app(dayOpen: true, plate: plateFile));
+    await t.pumpAndSettle();
+    final month = t.getCenter(find.text('Month'));
+    final settings = t.getCenter(find.text('Settings'));
+    expect((month.dy - settings.dy).abs(), lessThan(1));
+    expect(settings.dy, greaterThan(900 - 80));
+    expect(month.dy, greaterThan(t.getCenter(find.text('31').first).dy));
+  });
 }
