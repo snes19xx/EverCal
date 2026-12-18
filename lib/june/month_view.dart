@@ -1,7 +1,7 @@
 /// month_view.dart
 ///
-/// The month on clear paper: Monday-first weekday heads and an open grid of
-/// day numbers, like a printed wall calendar. No cell borders.
+/// The month on clear paper: Monday-first weekday heads and a compact grid
+/// of day numbers, sized like a printed wall calendar. No cell borders.
 
 import 'package:flutter/material.dart';
 
@@ -18,6 +18,7 @@ class JuneMonthView extends StatelessWidget {
   final DateTime today;
   final Map<DateTime, List<CalendarEvent>> events;
   final ValueChanged<DateTime> onSelect;
+  final double rowHeight;
 
   const JuneMonthView({
     super.key,
@@ -26,16 +27,17 @@ class JuneMonthView extends StatelessWidget {
     required this.today,
     required this.events,
     required this.onSelect,
+    this.rowHeight = 48,
   });
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final c = juneOf(context);
     final days = monthGrid(month);
     final rows = days.length ~/ 7;
 
     return Column(
+      mainAxisSize: MainAxisSize.min,
       children: [
         Row(
           children: [
@@ -51,35 +53,28 @@ class JuneMonthView extends StatelessWidget {
               ),
           ],
         ),
-        const SizedBox(height: 12),
-        Container(height: 1, color: c.rule),
-        const SizedBox(height: 8),
-        Expanded(
-          child: Column(
-            children: [
-              for (var r = 0; r < rows; r++)
-                Expanded(
-                  child: Row(
-                    children: [
-                      for (final d in days.sublist(r * 7, r * 7 + 7))
-                        Expanded(
-                          child: _DayCell(
-                            date: d,
-                            inMonth: d.month == month.month,
-                            isToday: sameDay(d, today),
-                            isSelected: sameDay(d, selected),
-                            hasEvents: (events[d] ?? const []).any(
-                              (e) => !e.isHidden,
-                            ),
-                            onTap: () => onSelect(d),
-                          ),
-                        ),
-                    ],
+        const SizedBox(height: 18),
+        for (var r = 0; r < rows; r++)
+          SizedBox(
+            height: rowHeight,
+            child: Row(
+              children: [
+                for (final d in days.sublist(r * 7, r * 7 + 7))
+                  Expanded(
+                    child: _DayCell(
+                      date: d,
+                      inMonth: d.month == month.month,
+                      isToday: sameDay(d, today),
+                      isSelected: sameDay(d, selected),
+                      hasEvents: (events[d] ?? const []).any(
+                        (e) => !e.isHidden,
+                      ),
+                      onTap: () => onSelect(d),
+                    ),
                   ),
-                ),
-            ],
+              ],
+            ),
           ),
-        ),
       ],
     );
   }
@@ -129,8 +124,8 @@ class _DayCellState extends State<_DayCell> {
 
     // The mark is a circle: June draws a station or vertex as one.
     final mark = Container(
-      width: 38,
-      height: 38,
+      width: 34,
+      height: 34,
       decoration: BoxDecoration(
         shape: BoxShape.circle,
         color: widget.isSelected ? c.accent : Colors.transparent,

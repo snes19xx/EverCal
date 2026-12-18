@@ -1,6 +1,6 @@
 /// header.dart
 ///
-/// Month title on the left; view, navigation and panel controls on the right.
+/// The month title, and the quiet bar of view, navigation and panel controls.
 
 import 'package:flutter/material.dart';
 
@@ -45,63 +45,64 @@ class JuneHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final c = juneOf(context);
     final isMonth = mode == CalendarViewMode.month;
 
-    return Wrap(
-      alignment: WrapAlignment.spaceBetween,
-      crossAxisAlignment: WrapCrossAlignment.end,
-      runSpacing: 12,
-      spacing: 24,
-      children: [
-        Row(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.baseline,
-          textBaseline: TextBaseline.alphabetic,
-          children: [
-            Text(fmtMonth.format(month), style: theme.textTheme.displayMedium),
-            const SizedBox(width: 12),
-            Text(
-              fmtYear.format(month),
-              style: TextStyle(
-                fontFamily: JuneFonts.italic,
-                fontStyle: FontStyle.italic,
-                fontSize: 20,
-                color: c.muted,
-              ),
+    return Align(
+      alignment: Alignment.centerRight,
+      child: Wrap(
+        spacing: 28,
+        runSpacing: 10,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        children: [
+          _group([
+            HeaderLink(
+              'Month',
+              active: isMonth,
+              onTap: isMonth ? null : onToggleMode,
             ),
-          ],
-        ),
-        Padding(
-          padding: const EdgeInsets.only(bottom: 6),
-          child: Wrap(
-            spacing: 28,
-            runSpacing: 10,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            children: [
-              _group([
-                HeaderLink(
-                  'Month',
-                  active: isMonth,
-                  onTap: isMonth ? null : onToggleMode,
-                ),
-                HeaderLink(
-                  'Week',
-                  active: !isMonth,
-                  onTap: isMonth ? onToggleMode : null,
-                ),
-              ]),
-              _group([
-                HeaderLink('\u2039', onTap: onPrev, big: true),
-                HeaderLink('\u203A', onTap: onNext, big: true),
-              ], gap: 18),
-              _group([
-                HeaderLink('Day', active: dayColumnOpen, onTap: onToggleDay),
-                HeaderLink('Add', onTap: onAdd),
-                HeaderLink('Settings', onTap: onSettings),
-              ]),
-            ],
+            HeaderLink(
+              'Week',
+              active: !isMonth,
+              onTap: isMonth ? onToggleMode : null,
+            ),
+          ]),
+          _group([
+            HeaderLink('\u2039', onTap: onPrev, big: true),
+            HeaderLink('\u203A', onTap: onNext, big: true),
+          ], gap: 18),
+          _group([
+            HeaderLink('Day', active: dayColumnOpen, onTap: onToggleDay),
+            HeaderLink('Add', onTap: onAdd),
+            HeaderLink('Settings', onTap: onSettings),
+          ]),
+        ],
+      ),
+    );
+  }
+}
+
+class JuneTitle extends StatelessWidget {
+  final DateTime month;
+  const JuneTitle({super.key, required this.month});
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final c = juneOf(context);
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.baseline,
+      textBaseline: TextBaseline.alphabetic,
+      children: [
+        Text(fmtMonth.format(month), style: theme.textTheme.displayMedium),
+        const SizedBox(width: 12),
+        Text(
+          fmtYear.format(month),
+          style: TextStyle(
+            fontFamily: JuneFonts.italic,
+            fontStyle: FontStyle.italic,
+            fontSize: 20,
+            color: c.muted,
           ),
         ),
       ],

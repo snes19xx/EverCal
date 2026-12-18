@@ -103,13 +103,41 @@ class JuneHomeLayout extends StatelessWidget {
   Duration _dur(BuildContext context) =>
       MediaQuery.disableAnimationsOf(context) ? Duration.zero : juneFade;
 
+  // Month is a compact block in the upper part of the paper, title centred
+  // over the grid as on a printed calendar; week fills the height.
   Widget _calendar() => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
       _header(),
-      const SizedBox(height: 32),
-      Expanded(child: _grid()),
+      if (mode == CalendarViewMode.month)
+        Expanded(
+          child: Align(
+            alignment: const Alignment(0, -0.45),
+            child: SingleChildScrollView(child: _monthBlock()),
+          ),
+        )
+      else ...[
+        const SizedBox(height: 20),
+        Align(
+          alignment: Alignment.centerLeft,
+          child: JuneTitle(month: month),
+        ),
+        const SizedBox(height: 24),
+        Expanded(child: _grid()),
+      ],
     ],
+  );
+
+  Widget _monthBlock() => ConstrainedBox(
+    constraints: const BoxConstraints(maxWidth: 520),
+    child: Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        JuneTitle(month: month),
+        const SizedBox(height: 40),
+        _grid(),
+      ],
+    ),
   );
 
   Widget _header() => JuneHeader(
@@ -187,7 +215,10 @@ class JuneHomeLayout extends StatelessWidget {
       children: [
         _header(),
         const SizedBox(height: 24),
-        SizedBox(height: 420, child: _grid()),
+        if (mode == CalendarViewMode.month)
+          Center(child: _monthBlock())
+        else
+          SizedBox(height: 460, child: _grid()),
         if (dayColumnOpen) ...[
           const SizedBox(height: 32),
           SizedBox(height: 480, child: _dayColumn()),

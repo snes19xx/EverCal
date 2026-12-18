@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:ever_cal/june/day_column.dart';
+import 'package:ever_cal/june/header.dart';
 import 'package:ever_cal/june/home_layout.dart';
 import 'package:ever_cal/june/plate.dart';
 import 'package:ever_cal/june/theme.dart';
@@ -103,5 +104,17 @@ void main() {
     await t.pumpWidget(app(dayOpen: true, plate: null));
     await t.pumpAndSettle();
     expect(find.byType(JunePlate), findsNothing);
+  });
+
+  testWidgets('month grid is a compact block like a wall calendar', (t) async {
+    size(t, 1400, 900);
+    await t.pumpWidget(app(dayOpen: true, plate: plateFile));
+    await t.pumpAndSettle();
+    final row1 = t.getCenter(find.text('1').first).dy;
+    final row2 = t.getCenter(find.text('8')).dy;
+    expect(row2 - row1, lessThan(60));
+    final title = t.getCenter(find.byType(JuneTitle));
+    final grid = t.getCenter(find.text('Thu'));
+    expect((title.dx - grid.dx).abs(), lessThan(40));
   });
 }
