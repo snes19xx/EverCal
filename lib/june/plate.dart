@@ -1,7 +1,8 @@
 /// plate.dart
 ///
-/// The month's picture. Cover-fit, nothing drawn on it, dimmed at night so a
-/// cream print doesn't glare on the slate page.
+/// The month's picture, shown whole and never cropped: set smaller on a panel
+/// of its own paper colour, like a print mounted on a page. Dimmed at night
+/// so a cream print doesn't glare on the slate page.
 
 import 'dart:io';
 
@@ -11,7 +12,11 @@ import 'tokens.dart';
 
 class JunePlate extends StatelessWidget {
   final File? file;
-  const JunePlate({super.key, required this.file});
+  // The plate's own paper, sampled from its corners; null falls back to the
+  // page paper.
+  final Color? paper;
+
+  const JunePlate({super.key, required this.file, this.paper});
 
   @override
   Widget build(BuildContext context) {
@@ -19,42 +24,48 @@ class JunePlate extends StatelessWidget {
     if (f == null || !f.existsSync()) return const SizedBox.shrink();
 
     final dark = Theme.of(context).brightness == Brightness.dark;
+    final ground = paper ?? Theme.of(context).scaffoldBackgroundColor;
+    final still = MediaQuery.disableAnimationsOf(context);
 
-    return LayoutBuilder(
-      builder: (context, box) {
-        // Plates are already 1600 px at most, so I decode them whole: sizing
-        // the decode to a narrow band made cover-fit stretch a tiny image.
-        final image = Image.file(
-          f,
-          key: ValueKey(f.path),
-          fit: BoxFit.cover,
-          width: box.maxWidth,
-          height: box.maxHeight,
-          gaplessPlayback: true,
-          errorBuilder: (_, _, _) => const SizedBox.shrink(),
-        );
+    final image = Image.file(
+      f,
+      key: ValueKey(f.path),
+      fit: BoxFit.contain,
+      gaplessPlayback: true,
+      errorBuilder: (_, _, _) => const SizedBox.shrink(),
+    );
 
-        return TweenAnimationBuilder<double>(
-          tween: Tween(end: dark ? 0.75 : 1.0),
-          duration: const Duration(milliseconds: 600),
-          curve: juneCalm,
-          builder: (context, k, child) => ColorFiltered(
-            colorFilter: ColorFilter.matrix([
-              k, 0, 0, 0, 0, //
-              0, k, 0, 0, 0, //
-              0, 0, k, 0, 0, //
-              0, 0, 0, 1, 0, //
-            ]),
-            child: child,
+    return TweenAnimationBuilder<double>(
+      tween: Tween(end: dark ? 0.75 : 1.0),
+      duration: const Duration(milliseconds: 600),
+      curve: juneCalm,
+      builder: (context, k, child) => ColorFiltered(
+        colorFilter: ColorFilter.matrix([
+          k, 0, 0, 0, 0, //
+          0, k, 0, 0, 0, //
+          0, 0, k, 0, 0, //
+          0, 0, 0, 1, 0, //
+        ]),
+        child: child,
+      ),
+      child: ColoredBox(
+        key: const ValueKey('plate-paper'),
+        color: ground,
+        child: LayoutBuilder(
+          builder: (context, box) => Padding(
+            padding: EdgeInsets.symmetric(
+              horizontal: box.maxWidth * 0.1,
+              vertical: box.maxHeight * 0.1,
+            ),
+            child: Center(
+              child: AnimatedSwitcher(
+                duration: still ? Duration.zero : juneFade,
+                child: image,
+              ),
+            ),
           ),
-          child: AnimatedSwitcher(
-            duration: MediaQuery.disableAnimationsOf(context)
-                ? Duration.zero
-                : juneFade,
-            child: image,
-          ),
-        );
-      },
+        ),
+      ),
     );
   }
 }

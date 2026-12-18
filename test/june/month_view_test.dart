@@ -5,6 +5,7 @@ import 'package:ever_cal/june/plate.dart';
 import 'package:ever_cal/june/theme.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:image/image.dart' as img;
 
 Widget wrap(Widget child) => MaterialApp(
     theme: juneTheme(Brightness.light),
@@ -48,5 +49,17 @@ void main() {
   testWidgets('JunePlate with no file renders nothing', (tester) async {
     await tester.pumpWidget(wrap(const JunePlate(file: null)));
     expect(find.byType(Image), findsNothing);
+  });
+
+  testWidgets('JunePlate shows the whole picture on its paper', (tester) async {
+    final dir = Directory.systemTemp.createTempSync('evercal_plate');
+    final f = File('${dir.path}/p.jpg')
+      ..writeAsBytesSync(img.encodeJpg(img.Image(width: 40, height: 60)));
+    await tester.pumpWidget(wrap(JunePlate(
+        file: f, paper: const Color(0xFFF4EEDD))));
+    final image = tester.widget<Image>(find.byType(Image));
+    expect(image.fit, BoxFit.contain);
+    final box = tester.widget<ColoredBox>(find.byKey(const ValueKey('plate-paper')));
+    expect(box.color, const Color(0xFFF4EEDD));
   });
 }

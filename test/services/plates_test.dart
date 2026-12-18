@@ -68,16 +68,29 @@ void main() {
     expect(resolvePlate(5, null, []), isNull);
   });
 
-  test('add trims a plain paper margin around the subject', () async {
+  test('add keeps the whole picture, no cropping', () async {
     final page = img.Image(width: 1000, height: 1400);
     img.fill(page, color: img.ColorRgb8(250, 246, 235));
     img.fillRect(page,
         x1: 300, y1: 500, x2: 700, y2: 900, color: img.ColorRgb8(90, 60, 30));
     final f = File('${tmp.path}/bird.png')..writeAsBytesSync(img.encodePng(page));
     final out = img.decodeJpg(store.fileFor(await store.add(f)).readAsBytesSync())!;
-    // 400 px subject plus a 12% margin on each side, well under the original.
-    expect(out.width, lessThan(600));
-    expect(out.height, lessThan(600));
+    expect(out.width, 1000);
+    expect(out.height, 1400);
+  });
+
+  test('paperColour reads the corner paper of a plate', () async {
+    final page = img.Image(width: 400, height: 600);
+    img.fill(page, color: img.ColorRgb8(250, 246, 235));
+    img.fillRect(page,
+        x1: 100, y1: 200, x2: 300, y2: 400, color: img.ColorRgb8(20, 90, 30));
+    final f = File('${tmp.path}/p.png')..writeAsBytesSync(img.encodePng(page));
+    final name = await store.add(f);
+    final c = await store.paperColour(name);
+    expect(c, isNotNull);
+    expect((c!.$1 - 250).abs(), lessThan(6));
+    expect((c.$2 - 246).abs(), lessThan(6));
+    expect((c.$3 - 235).abs(), lessThan(6));
   });
 
   test('add leaves a full-bleed picture alone', () async {

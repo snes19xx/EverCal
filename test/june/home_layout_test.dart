@@ -139,14 +139,12 @@ void main() {
     expect(1000 - plate - 260, greaterThanOrEqualTo(480));
   });
 
-  testWidgets('at 1000 px week view shows a plate too', (t) async {
-    size(t, 1000, 650);
+  testWidgets('week view hides the plate', (t) async {
+    size(t, 1920, 1200);
     await t.pumpWidget(
         app(dayOpen: true, plate: plateFile, mode: CalendarViewMode.week));
     await t.pumpAndSettle();
-    final plate = t.getSize(find.byType(JunePlate)).width;
-    expect(plate, greaterThanOrEqualTo(140));
-    expect(1000 - plate - 260, greaterThanOrEqualTo(560));
+    expect(find.byType(JunePlate), findsNothing);
   });
 
   testWidgets('the plate steps aside when there is no room', (t) async {

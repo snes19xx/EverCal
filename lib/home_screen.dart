@@ -61,22 +61,29 @@ class _CalendarHomeState extends State<CalendarHome> {
 
   bool _khalConnected = false;
   final KhalService _khal = KhalService(
-      home: Platform.environment['HOME'] ?? '', env: Platform.environment);
+    home: Platform.environment['HOME'] ?? '',
+    env: Platform.environment,
+  );
   bool _khalEnabledByUser = false;
   // At Startup (the default scroll position)
-  final ScrollController _weekScrollController =
-      ScrollController(initialScrollOffset: 520); // 9 AM = 9 * 60
+  final ScrollController _weekScrollController = ScrollController(
+    initialScrollOffset: 520,
+  ); // 9 AM = 9 * 60
 
-  // HELPER FUNCTION 
+  // HELPER FUNCTION
 
   void _updateMasterEvent(CalendarEvent oldMaster, CalendarEvent newMaster) {
     // Find where the master lives in the map
-    final masterDate = DateTime(oldMaster.startTime.year,
-        oldMaster.startTime.month, oldMaster.startTime.day);
+    final masterDate = DateTime(
+      oldMaster.startTime.year,
+      oldMaster.startTime.month,
+      oldMaster.startTime.day,
+    );
 
     if (_manualEvents[masterDate] != null) {
-      final index =
-          _manualEvents[masterDate]!.indexWhere((e) => e.id == oldMaster.id);
+      final index = _manualEvents[masterDate]!.indexWhere(
+        (e) => e.id == oldMaster.id,
+      );
       if (index != -1) {
         _manualEvents[masterDate]![index] = newMaster;
       }
@@ -91,11 +98,12 @@ class _CalendarHomeState extends State<CalendarHome> {
     final now = DateTime.now();
     if (newMaster.rrule != null) {
       generateRecurrences(
-          _manualEvents,
-          newMaster,
-          newMaster.rrule!,
-          DateTime(now.year - 1),
-          DateTime(now.year + 2));
+        _manualEvents,
+        newMaster,
+        newMaster.rrule!,
+        DateTime(now.year - 1),
+        DateTime(now.year + 2),
+      );
     }
   }
 
@@ -109,7 +117,6 @@ class _CalendarHomeState extends State<CalendarHome> {
     _loadPlates();
     _loadWeather();
   }
-
 
   String _joinPath(List<String> parts) {
     final sep = Platform.pathSeparator;
@@ -147,8 +154,9 @@ class _CalendarHomeState extends State<CalendarHome> {
           : CalendarViewMode.month;
       _dayColumnOpen = settings['day_column_open'] != false;
       _weatherUnit = WeatherUnit.values.firstWhere(
-          (u) => u.name == settings['weather_unit'],
-          orElse: () => WeatherUnit.celsius);
+        (u) => u.name == settings['weather_unit'],
+        orElse: () => WeatherUnit.celsius,
+      );
     });
   }
 
@@ -188,8 +196,9 @@ class _CalendarHomeState extends State<CalendarHome> {
       settings['weather_lon'] = null;
       needsRefresh = true;
       if (mounted)
-        ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('Set to Auto-Location')));
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(const SnackBar(content: Text('Set to Auto-Location')));
     }
     // City Search
     else if (result['city'] != null && result['city'].toString().isNotEmpty) {
@@ -207,11 +216,13 @@ class _CalendarHomeState extends State<CalendarHome> {
             needsRefresh = true;
             if (mounted)
               ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(content: Text('Location set to ${loc['name']}')));
+                SnackBar(content: Text('Location set to ${loc['name']}')),
+              );
           } else {
             if (mounted)
-              ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(content: Text('City not found')));
+              ScaffoldMessenger.of(
+                context,
+              ).showSnackBar(const SnackBar(content: Text('City not found')));
           }
         }
       } catch (_) {}
@@ -239,16 +250,20 @@ class _CalendarHomeState extends State<CalendarHome> {
       final mFile = widget.storage.manualFile;
       if (await mFile.exists()) {
         final content = await mFile.readAsString();
-        _manualEvents =
-            parseIcs(content, source: EventSource.manual, sourceId: 'manual');
+        _manualEvents = parseIcs(
+          content,
+          source: EventSource.manual,
+          sourceId: 'manual',
+        );
       }
 
       // Imports (JSON)
       _importedEvents = {};
       final iDir = widget.storage.importsDir;
       if (await iDir.exists()) {
-        final files =
-            await iDir.list(recursive: false, followLinks: false).toList();
+        final files = await iDir
+            .list(recursive: false, followLinks: false)
+            .toList();
         for (final ent in files) {
           if (ent is! File) continue;
           if (!ent.path.toLowerCase().endsWith('.json')) continue;
@@ -276,12 +291,18 @@ class _CalendarHomeState extends State<CalendarHome> {
                   source: e.source,
                   sourceId: e.sourceId,
                 );
-                final date = DateTime(fixed.startTime.year,
-                    fixed.startTime.month, fixed.startTime.day);
+                final date = DateTime(
+                  fixed.startTime.year,
+                  fixed.startTime.month,
+                  fixed.startTime.day,
+                );
                 loadedMap.putIfAbsent(date, () => []).add(fixed);
               } else {
                 final date = DateTime(
-                    e.startTime.year, e.startTime.month, e.startTime.day);
+                  e.startTime.year,
+                  e.startTime.month,
+                  e.startTime.day,
+                );
                 loadedMap.putIfAbsent(date, () => []).add(e);
               }
             }
@@ -306,7 +327,9 @@ class _CalendarHomeState extends State<CalendarHome> {
       _khalConnected = khalConnectedNow;
 
       _events = mergeEventMaps(
-          mergeEventMaps(_manualEvents, _importedEvents), _khalEvents);
+        mergeEventMaps(_manualEvents, _importedEvents),
+        _khalEvents,
+      );
 
       setState(() {
         _isLoading = false;
@@ -332,7 +355,8 @@ class _CalendarHomeState extends State<CalendarHome> {
         });
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
-              content: Text("You don't have khal or you haven't set it up.")),
+            content: Text("You don't have khal or you haven't set it up."),
+          ),
         );
       }
       return;
@@ -342,14 +366,17 @@ class _CalendarHomeState extends State<CalendarHome> {
     _khalConnected = true;
     _khalEvents = await _khal.loadEvents();
     final merged = mergeEventMaps(
-        mergeEventMaps(_manualEvents, _importedEvents), _khalEvents);
+      mergeEventMaps(_manualEvents, _importedEvents),
+      _khalEvents,
+    );
     if (mounted) {
       setState(() {
         _events = merged;
         _isLoading = false;
       });
-      ScaffoldMessenger.of(context)
-          .showSnackBar(const SnackBar(content: Text('Khal connected')));
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('Khal connected')));
     }
   }
 
@@ -386,19 +413,22 @@ class _CalendarHomeState extends State<CalendarHome> {
             children: [
               // Theme Switch Tile
               ListTile(
-                leading: Icon(widget.currentIcon,
-                    color: theme.colorScheme.onSurfaceVariant),
+                leading: Icon(
+                  widget.currentIcon,
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
                 title: const Text('Switch Theme'),
                 onTap: () {
                   widget.onThemeToggle();
                 },
               ),
               const Divider(), //divider
-
               // Event Tile
               ListTile(
-                leading:
-                    Icon(Icons.edit_calendar, color: theme.colorScheme.primary),
+                leading: Icon(
+                  Icons.edit_calendar,
+                  color: theme.colorScheme.primary,
+                ),
                 title: const Text('Add Event Manually'),
                 onTap: () {
                   Navigator.pop(context);
@@ -408,8 +438,10 @@ class _CalendarHomeState extends State<CalendarHome> {
 
               // Import Tile
               ListTile(
-                leading: Icon(Icons.file_upload_outlined,
-                    color: theme.colorScheme.secondary),
+                leading: Icon(
+                  Icons.file_upload_outlined,
+                  color: theme.colorScheme.secondary,
+                ),
                 title: const Text('Import ICS File'),
                 onTap: () {
                   Navigator.pop(context);
@@ -419,8 +451,10 @@ class _CalendarHomeState extends State<CalendarHome> {
 
               // View Imports Tile
               ListTile(
-                leading:
-                    Icon(Icons.folder_open, color: theme.colorScheme.tertiary),
+                leading: Icon(
+                  Icons.folder_open,
+                  color: theme.colorScheme.tertiary,
+                ),
                 title: const Text('View Imports'),
                 onTap: () {
                   Navigator.pop(context);
@@ -436,8 +470,9 @@ class _CalendarHomeState extends State<CalendarHome> {
                       ? theme.colorScheme.onSurfaceVariant
                       : theme.colorScheme.primary,
                 ),
-                title:
-                    Text(_khalConnected ? 'Khal connected' : 'Connect to Khal'),
+                title: Text(
+                  _khalConnected ? 'Khal connected' : 'Connect to Khal',
+                ),
                 enabled: !_khalConnected,
                 onTap: _khalConnected
                     ? null
@@ -456,10 +491,12 @@ class _CalendarHomeState extends State<CalendarHome> {
   Future<void> _viewImports() async {
     await widget.storage.ensureDirs();
     final theme = Theme.of(context);
-    final files =
-        await widget.storage.importsDir.list(recursive: false, followLinks: false).toList();
+    final files = await widget.storage.importsDir
+        .list(recursive: false, followLinks: false)
+        .toList();
     files.sort(
-        (a, b) => b.statSync().modified.compareTo(a.statSync().modified));
+      (a, b) => b.statSync().modified.compareTo(a.statSync().modified),
+    );
     final onlyJson = files
         .where((e) => e is File && e.path.toLowerCase().endsWith('.json'))
         .toList();
@@ -478,8 +515,10 @@ class _CalendarHomeState extends State<CalendarHome> {
                   child: Text(
                     'No Imports',
                     style: TextStyle(
-                        color: theme.colorScheme.onSurfaceVariant
-                            .withOpacity(0.7)),
+                      color: theme.colorScheme.onSurfaceVariant.withOpacity(
+                        0.7,
+                      ),
+                    ),
                   ),
                 ),
               )
@@ -490,10 +529,15 @@ class _CalendarHomeState extends State<CalendarHome> {
                   final ent = onlyJson[index] as File;
                   final name = _basename(ent.path);
                   return ListTile(
-                    leading: Icon(Icons.description_outlined,
-                        color: theme.colorScheme.onSurfaceVariant),
-                    title: Text(name,
-                        maxLines: 1, overflow: TextOverflow.ellipsis),
+                    leading: Icon(
+                      Icons.description_outlined,
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
+                    title: Text(
+                      name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
                     trailing: IconButton(
                       icon: Icon(Icons.close, color: theme.colorScheme.error),
                       onPressed: () async {
@@ -501,16 +545,18 @@ class _CalendarHomeState extends State<CalendarHome> {
                           context: context,
                           builder: (context) => AlertDialog(
                             title: const Text('Delete import?'),
-                            content:
-                                Text('This will remove events from:\n$name'),
+                            content: Text(
+                              'This will remove events from:\n$name',
+                            ),
                             actions: [
                               TextButton(
-                                  onPressed: () =>
-                                      Navigator.pop(context, false),
-                                  child: const Text('Cancel')),
+                                onPressed: () => Navigator.pop(context, false),
+                                child: const Text('Cancel'),
+                              ),
                               FilledButton(
-                                  onPressed: () => Navigator.pop(context, true),
-                                  child: const Text('Delete')),
+                                onPressed: () => Navigator.pop(context, true),
+                                child: const Text('Delete'),
+                              ),
                             ],
                           ),
                         );
@@ -519,8 +565,8 @@ class _CalendarHomeState extends State<CalendarHome> {
                             await ent.delete();
                             if (mounted) {
                               ScaffoldMessenger.of(context).showSnackBar(
-                                  const SnackBar(
-                                      content: Text('Import deleted')));
+                                const SnackBar(content: Text('Import deleted')),
+                              );
                             }
                             if (Navigator.canPop(context))
                               Navigator.pop(context);
@@ -528,7 +574,8 @@ class _CalendarHomeState extends State<CalendarHome> {
                           } catch (e) {
                             if (mounted) {
                               ScaffoldMessenger.of(context).showSnackBar(
-                                  SnackBar(content: Text('Failed: $e')));
+                                SnackBar(content: Text('Failed: $e')),
+                              );
                             }
                           }
                         }
@@ -560,7 +607,7 @@ class _CalendarHomeState extends State<CalendarHome> {
 
   Future<void> _addEvent(DateTime date, CalendarEvent event) async {
     final normalized = DateTime(date.year, date.month, date.day);
-    
+
     // Update In-Memory Map Immediately
     if (_manualEvents[normalized] == null) _manualEvents[normalized] = [];
     _manualEvents[normalized]!.add(event);
@@ -570,22 +617,24 @@ class _CalendarHomeState extends State<CalendarHome> {
       final now = DateTime.now();
       // Generate repeats for the UI immediately without parsing ICS
       generateRecurrences(
-        _manualEvents, 
-        event, 
-        event.rrule!, 
-        DateTime(now.year - 1, 1, 1), 
-        DateTime(now.year + 2, 12, 31)
+        _manualEvents,
+        event,
+        event.rrule!,
+        DateTime(now.year - 1, 1, 1),
+        DateTime(now.year + 2, 12, 31),
       );
     }
 
     // Update the Main View OPtimistically
     setState(() {
       _events = mergeEventMaps(
-          mergeEventMaps(_manualEvents, _importedEvents), _khalEvents);
+        mergeEventMaps(_manualEvents, _importedEvents),
+        _khalEvents,
+      );
     });
 
     // Save to disk in background
-    _saveManualEventsToDisk(); 
+    _saveManualEventsToDisk();
   }
 
   bool _sameEvent(CalendarEvent a, CalendarEvent b) => a.id == b.id;
@@ -594,15 +643,20 @@ class _CalendarHomeState extends State<CalendarHome> {
     // Khal Events cannot be deleted here (for now)
     if (event.source == EventSource.khal) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
             content: Text(
-                'Khal events cannot be deleted here. Please use khal/vdirsyncer.')));
+              'Khal events cannot be deleted here. Please use khal/vdirsyncer.',
+            ),
+          ),
+        );
       }
       return;
     }
 
     // Check if Recurring
-    bool isRecurring = (event.rrule != null && event.rrule!.isNotEmpty) ||
+    bool isRecurring =
+        (event.rrule != null && event.rrule!.isNotEmpty) ||
         event.isGenerated ||
         (event.source == EventSource.imported && event.id.contains('_r'));
 
@@ -631,7 +685,8 @@ class _CalendarHomeState extends State<CalendarHome> {
             FilledButton(
               onPressed: () => Navigator.pop(context, 'all'),
               style: FilledButton.styleFrom(
-                  backgroundColor: Theme.of(context).colorScheme.error),
+                backgroundColor: Theme.of(context).colorScheme.error,
+              ),
               child: const Text('All Events'),
             ),
           ],
@@ -647,14 +702,16 @@ class _CalendarHomeState extends State<CalendarHome> {
 
     // MANUAL EVENTS
     if (event.source == EventSource.manual) {
-      final masterId =
-          event.id.contains('_r') ? event.id.split('_r')[0] : event.id;
+      final masterId = event.id.contains('_r')
+          ? event.id.split('_r')[0]
+          : event.id;
 
       CalendarEvent? masterEvent;
       for (var list in _manualEvents.values) {
         try {
-          masterEvent =
-              list.firstWhere((e) => e.id == masterId && !e.isGenerated);
+          masterEvent = list.firstWhere(
+            (e) => e.id == masterId && !e.isGenerated,
+          );
           break;
         } catch (_) {}
       }
@@ -666,27 +723,31 @@ class _CalendarHomeState extends State<CalendarHome> {
           newExceptions.add(event.startTime);
 
           // Check if it is hiding the master itself
-          bool masterNowHidden = newExceptions.any((ex) =>
-              ex.year == masterEvent!.startTime.year &&
-              ex.month == masterEvent.startTime.month &&
-              ex.day == masterEvent.startTime.day);
+          bool masterNowHidden = newExceptions.any(
+            (ex) =>
+                ex.year == masterEvent!.startTime.year &&
+                ex.month == masterEvent.startTime.month &&
+                ex.day == masterEvent.startTime.day,
+          );
 
           final updatedMaster = masterEvent.copyWith(
             exceptionDates: newExceptions,
             isHidden: masterNowHidden,
           );
           _updateMasterEvent(masterEvent, updatedMaster);
-
         } else if (result == 'following') {
           // B: ALL FOLLOWING (Truncate)
-          final cutOffDate =
-              event.startTime.subtract(const Duration(seconds: 1));
+          final cutOffDate = event.startTime.subtract(
+            const Duration(seconds: 1),
+          );
           final untillStr = fmtIcsTime.format(cutOffDate);
 
           String newRrule = masterEvent.rrule ?? "";
           if (newRrule.contains('UNTIL=')) {
             newRrule = newRrule.replaceAll(
-                RegExp(r'UNTIL=[^;]+'), 'UNTIL=$untillStr');
+              RegExp(r'UNTIL=[^;]+'),
+              'UNTIL=$untillStr',
+            );
           } else {
             newRrule += ';UNTIL=$untillStr';
           }
@@ -708,29 +769,34 @@ class _CalendarHomeState extends State<CalendarHome> {
             exceptionDates: masterEvent.exceptionDates,
           );
           _updateMasterEvent(masterEvent, updatedMaster);
-
         } else if (result == 'all') {
           // C: DELETE ALL
           _manualEvents.forEach((_, list) {
             list.removeWhere(
-                (e) => e.id == masterId || e.id.startsWith('${masterId}_r'));
+              (e) => e.id == masterId || e.id.startsWith('${masterId}_r'),
+            );
           });
         }
       }
 
       setState(() {
         _events = mergeEventMaps(
-            mergeEventMaps(_manualEvents, _importedEvents), _khalEvents);
+          mergeEventMaps(_manualEvents, _importedEvents),
+          _khalEvents,
+        );
       });
       _saveManualEventsToDisk();
     }
-
-    // IMPORTED EVENTS 
+    // IMPORTED EVENTS
     else if (event.source == EventSource.imported && event.sourceId != null) {
-      final file = File(_joinPath([widget.storage.importsDir.path, event.sourceId!]));
-      
+      final file = File(
+        _joinPath([widget.storage.importsDir.path, event.sourceId!]),
+      );
+
       // Identify the group ID (strip the _r suffix)
-      final masterId = event.id.contains('_r') ? event.id.split('_r')[0] : event.id;
+      final masterId = event.id.contains('_r')
+          ? event.id.split('_r')[0]
+          : event.id;
 
       if (await file.exists()) {
         try {
@@ -741,11 +807,12 @@ class _CalendarHomeState extends State<CalendarHome> {
 
           for (final item in jsonList) {
             if (item is! Map<String, dynamic>) continue;
-            
+
             final String itemId = item['id'] ?? '';
             // Determine if this item belongs to the event group
-            final bool isTargetGroup = (itemId == masterId || itemId.startsWith('${masterId}_r'));
-            
+            final bool isTargetGroup =
+                (itemId == masterId || itemId.startsWith('${masterId}_r'));
+
             bool shouldDelete = false;
 
             if (isTargetGroup) {
@@ -755,7 +822,8 @@ class _CalendarHomeState extends State<CalendarHome> {
                 // Parse time to compare
                 final DateTime itemStart = DateTime.parse(item['startTime']);
                 // Delete if it starts on or after the selected instance
-                if (itemStart.isAtSameMomentAs(event.startTime) || itemStart.isAfter(event.startTime)) {
+                if (itemStart.isAtSameMomentAs(event.startTime) ||
+                    itemStart.isAfter(event.startTime)) {
                   shouldDelete = true;
                 }
               } else {
@@ -776,24 +844,24 @@ class _CalendarHomeState extends State<CalendarHome> {
           if (listChanged) {
             await file.writeAsString(json.encode(keptList));
             // Reload events to refresh the UI and Maps completely
-            await _loadEvents(); 
-            
+            await _loadEvents();
+
             if (mounted) {
               ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(content: Text('Imported event(s) deleted')));
+                const SnackBar(content: Text('Imported event(s) deleted')),
+              );
             }
           }
         } catch (e) {
           if (mounted) {
             ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(content: Text('Error deleting import: $e')));
+              SnackBar(content: Text('Error deleting import: $e')),
+            );
           }
         }
       }
     }
   }
-
-
 
   Future<void> _saveManualEventsToDisk() async {
     await widget.storage.ensureDirs();
@@ -812,8 +880,9 @@ class _CalendarHomeState extends State<CalendarHome> {
       );
       if (result == null) {
         if (mounted)
-          ScaffoldMessenger.of(context)
-              .showSnackBar(const SnackBar(content: Text('Import cancelled')));
+          ScaffoldMessenger.of(
+            context,
+          ).showSnackBar(const SnackBar(content: Text('Import cancelled')));
         return;
       }
       final picked = result.files.single;
@@ -821,8 +890,9 @@ class _CalendarHomeState extends State<CalendarHome> {
       if (path == null) return;
 
       await widget.storage.ensureDirs();
-      final originalName =
-          _sanitizeFilename(picked.name.isNotEmpty ? picked.name : 'import.ics');
+      final originalName = _sanitizeFilename(
+        picked.name.isNotEmpty ? picked.name : 'import.ics',
+      );
       final stamp = DateFormat('yyyyMMdd_HHmmss').format(DateTime.now());
 
       final destName = originalName.toLowerCase().endsWith('.ics')
@@ -851,12 +921,14 @@ class _CalendarHomeState extends State<CalendarHome> {
 
       await _loadEvents();
       if (mounted)
-        ScaffoldMessenger.of(context)
-            .showSnackBar(const SnackBar(content: Text('Import Successful')));
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(const SnackBar(content: Text('Import Successful')));
     } catch (e) {
       if (mounted)
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text('Import failed: $e')));
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text('Import failed: $e')));
     }
   }
 
@@ -867,15 +939,19 @@ class _CalendarHomeState extends State<CalendarHome> {
     final theme = Theme.of(context);
     if (_isLoading)
       return Scaffold(
-          body: Center(
-              child: CircularProgressIndicator(
-                  color: theme.colorScheme.primary)));
+        body: Center(
+          child: CircularProgressIndicator(color: theme.colorScheme.primary),
+        ),
+      );
     if (_errorMessage != null)
       return Scaffold(body: Center(child: Text(_errorMessage!)));
 
     final now = DateTime.now();
     final plateName = resolvePlate(
-        _focusedMonth.month, _plateAssignments, _plateNames);
+      _focusedMonth.month,
+      _plateAssignments,
+      _plateNames,
+    );
 
     return JuneHomeLayout(
       mode: _viewMode,
@@ -886,6 +962,7 @@ class _CalendarHomeState extends State<CalendarHome> {
       weather: _weather,
       unit: _weatherUnit,
       plate: plateName == null ? null : _plates.fileFor(plateName),
+      platePaper: plateName == null ? null : _paperFor(plateName),
       dayColumnOpen: _dayColumnOpen,
       weekScroll: _weekScrollController,
       onSelect: _selectDay,
@@ -903,8 +980,11 @@ class _CalendarHomeState extends State<CalendarHome> {
     setState(() {
       _focusedMonth = _viewMode == CalendarViewMode.month
           ? DateTime(_focusedMonth.year, _focusedMonth.month + dir)
-          : DateTime(_focusedMonth.year, _focusedMonth.month,
-              _focusedMonth.day + 7 * dir);
+          : DateTime(
+              _focusedMonth.year,
+              _focusedMonth.month,
+              _focusedMonth.day + 7 * dir,
+            );
     });
   }
 
@@ -919,6 +999,21 @@ class _CalendarHomeState extends State<CalendarHome> {
     widget.storage.updateSettings({'day_column_open': open});
   }
 
+  final _platePapers = <String, Color>{};
+
+  // The panel behind a plate takes the plate's own paper colour; I sample it
+  // once per plate in the background and repaint when it arrives.
+  Color? _paperFor(String name) {
+    if (_platePapers.containsKey(name)) return _platePapers[name];
+    _plates.paperColour(name).then((rgb) {
+      if (rgb == null || !mounted) return;
+      setState(
+        () => _platePapers[name] = Color.fromARGB(255, rgb.$1, rgb.$2, rgb.$3),
+      );
+    });
+    return null;
+  }
+
   Future<void> _loadPlates() async {
     final names = await _plates.list();
     final settings = await widget.storage.readSettings();
@@ -930,5 +1025,4 @@ class _CalendarHomeState extends State<CalendarHome> {
           : null;
     });
   }
-
 }
