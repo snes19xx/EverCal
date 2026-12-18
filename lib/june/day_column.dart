@@ -9,6 +9,7 @@ import '../models.dart';
 import '../services/weather.dart';
 import '../utils.dart';
 import 'calendar_math.dart';
+import 'icons.dart';
 import 'theme.dart';
 import 'tokens.dart';
 
@@ -200,9 +201,10 @@ class _EventRowState extends State<_EventRow> {
               Padding(
                 padding: const EdgeInsets.only(left: 8, top: 14),
                 // June's disclosure: a plus, or a true minus once open.
-                child: Text(
-                  _open ? '−' : '+',
-                  style: theme.textTheme.bodyLarge!.copyWith(color: st.text),
+                child: JuneIcon(
+                  _open ? JuneGlyph.minus : JuneGlyph.plus,
+                  size: 14,
+                  color: st.text,
                 ),
               ),
             ],

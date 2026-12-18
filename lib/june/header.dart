@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 
 import '../models.dart';
 import '../utils.dart';
+import 'icons.dart';
 import 'theme.dart';
 import 'tokens.dart';
 
@@ -70,8 +71,12 @@ class JuneHeader extends StatelessWidget {
             ]),
             const SizedBox(width: 28),
             _group([
-              HeaderLink('\u2039', onTap: onPrev, big: true),
-              HeaderLink('\u203A', onTap: onNext, big: true),
+              HeaderLink(
+                'Previous',
+                glyph: JuneGlyph.chevronLeft,
+                onTap: onPrev,
+              ),
+              HeaderLink('Next', glyph: JuneGlyph.chevronRight, onTap: onNext),
             ], gap: 18),
             const SizedBox(width: 28),
             _group([
@@ -119,17 +124,18 @@ class JuneTitle extends StatelessWidget {
 }
 
 // June's text button: muted text, an accent underline only when active.
+// With a glyph it draws the icon instead and keeps the label for screen readers.
 class HeaderLink extends StatefulWidget {
   final String label;
   final bool active;
-  final bool big;
+  final JuneGlyph? glyph;
   final VoidCallback? onTap;
 
   const HeaderLink(
     this.label, {
     super.key,
     this.active = false,
-    this.big = false,
+    this.glyph,
     this.onTap,
   });
 
@@ -166,14 +172,17 @@ class _HeaderLinkState extends State<HeaderLink> {
               ),
             ),
           ),
-          child: Text(
-            widget.label,
-            style: theme.textTheme.labelLarge!.copyWith(
-              color: colour,
-              fontSize: widget.big ? 22 : null,
-              height: widget.big ? 1 : null,
-            ),
-          ),
+          child: widget.glyph != null
+              ? JuneIcon(
+                  widget.glyph!,
+                  size: 18,
+                  color: colour,
+                  semanticLabel: widget.label,
+                )
+              : Text(
+                  widget.label,
+                  style: theme.textTheme.labelLarge!.copyWith(color: colour),
+                ),
         ),
       ),
     );
