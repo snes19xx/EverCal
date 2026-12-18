@@ -15,9 +15,12 @@ List<DateTime> monthGrid(DateTime month) {
   final lastWeek = weekStart(last);
   final end = DateTime(lastWeek.year, lastWeek.month, lastWeek.day + 6);
   // I count in UTC so a daylight saving change can't drop a day.
-  final days = DateTime.utc(end.year, end.month, end.day)
-          .difference(DateTime.utc(start.year, start.month, start.day))
-          .inDays +
+  final days =
+      DateTime.utc(
+        end.year,
+        end.month,
+        end.day,
+      ).difference(DateTime.utc(start.year, start.month, start.day)).inDays +
       1;
   return [
     for (var i = 0; i < days; i++)

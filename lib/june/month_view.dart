@@ -42,9 +42,11 @@ class JuneMonthView extends StatelessWidget {
             for (final w in _weekdays)
               Expanded(
                 child: Center(
-                  child: Text(w,
-                      key: const ValueKey('weekday-head'),
-                      style: theme.textTheme.labelMedium),
+                  child: Text(
+                    w,
+                    key: const ValueKey('weekday-head'),
+                    style: theme.textTheme.labelMedium,
+                  ),
                 ),
               ),
           ],
@@ -66,8 +68,9 @@ class JuneMonthView extends StatelessWidget {
                             inMonth: d.month == month.month,
                             isToday: sameDay(d, today),
                             isSelected: sameDay(d, selected),
-                            hasEvents: (events[d] ?? const [])
-                                .any((e) => !e.isHidden),
+                            hasEvents: (events[d] ?? const []).any(
+                              (e) => !e.isHidden,
+                            ),
                             onTap: () => onSelect(d),
                           ),
                         ),
@@ -138,8 +141,11 @@ class _DayCellState extends State<_DayCell> {
       alignment: Alignment.center,
       child: Text(
         '${widget.date.day}',
-        style: theme.textTheme.bodyLarge!
-            .copyWith(color: ink, fontFeatures: juneTabular, height: 1),
+        style: theme.textTheme.bodyLarge!.copyWith(
+          color: ink,
+          fontFeatures: juneTabular,
+          height: 1,
+        ),
       ),
     );
 

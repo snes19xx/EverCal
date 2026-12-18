@@ -27,22 +27,20 @@ ThemeData juneTheme(Brightness brightness) {
   // Serif is for names and titles only; labels, numbers, controls and
   // running interface text are sans, as June's interface register asks.
   // Headings stay regular weight: size and space carry rank.
-  TextStyle serif(double size, Color color, {double height = 1.2}) =>
-      TextStyle(
-        fontFamily: JuneFonts.serif,
-        fontSize: size,
-        fontWeight: FontWeight.w400,
-        height: height,
-        color: color,
-      );
-  TextStyle sans(double size, Color color, {double height = 1.45}) =>
-      TextStyle(
-        fontFamily: JuneFonts.sans,
-        fontSize: size,
-        fontWeight: FontWeight.w400,
-        height: height,
-        color: color,
-      );
+  TextStyle serif(double size, Color color, {double height = 1.2}) => TextStyle(
+    fontFamily: JuneFonts.serif,
+    fontSize: size,
+    fontWeight: FontWeight.w400,
+    height: height,
+    color: color,
+  );
+  TextStyle sans(double size, Color color, {double height = 1.45}) => TextStyle(
+    fontFamily: JuneFonts.sans,
+    fontSize: size,
+    fontWeight: FontWeight.w400,
+    height: height,
+    color: color,
+  );
 
   final text = TextTheme(
     displayLarge: serif(48, c.ink, height: 1.02),
