@@ -1,5 +1,5 @@
 name: ever_cal
-description: A beautiful Material 3 Expressive calendar for Hyprland.
+description: A June calendar for Linux desktops.
 version: 1.0.0+1
 
 environment:
@@ -22,10 +22,26 @@ dev_dependencies:
 flutter:
   uses-material-design: true
 
-  # The Font Configuration
   fonts:
-    - family: Manrope
+    - family: NewCM
       fonts:
-        - asset: assets/fonts/Manrope-Regular.ttf
-        - asset: assets/fonts/Manrope-Bold.ttf
+        - asset: assets/fonts/NewCM10-Book.otf
+        - asset: assets/fonts/NewCM10-BookItalic.otf
+          style: italic
+        - asset: assets/fonts/cmunbx.otf
           weight: 700
+    - family: CMUSans
+      fonts:
+        - asset: assets/fonts/cmunss.otf
+        - asset: assets/fonts/cmunsx.otf
+          weight: 700
+    - family: Lora
+      fonts:
+        - asset: assets/fonts/Lora-Italic.ttf
+          style: italic
+    - family: CMUTypewriter
+      fonts:
+        - asset: assets/fonts/cmuntt.otf
+    - family: LMMath
+      fonts:
+        - asset: assets/fonts/latinmodern-math.otf

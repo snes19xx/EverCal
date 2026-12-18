@@ -9,6 +9,8 @@ import 'dart:io';
 import 'dart:async';
 import 'models.dart';
 import 'home_screen.dart';
+import 'june/theme.dart';
+import 'june/tokens.dart';
 import 'services/storage.dart';
 
 void main() {
@@ -173,67 +175,13 @@ class _MyCalendarAppState extends State<MyCalendarApp> {
 
   @override
   Widget build(BuildContext context) {
-    // DARK THEME
-    final darkTheme = ThemeData(
-      useMaterial3: true,
-      brightness: Brightness.dark,
-      fontFamily: 'Manrope',
-      colorScheme: const ColorScheme.dark(
-        background: Color(0xFF232a2e),
-        surface: Color(0xFF2d353b),
-        surfaceVariant: Color(0xFF3d484f),
-        onSurfaceVariant: Color(0xFF859289),
-        primary: Color(0xFFa7c080),
-        primaryContainer: Color(0xFF425047),
-        secondary: Color(0xFFd699b6),
-        tertiary: Color(0xFF7fbbb3),
-        onBackground: Color(0xFFd3c6aa),
-        onSurface: Color(0xFFd3c6aa),
-        onPrimary: Color(0xFF2d353b),
-        onPrimaryContainer: Color(0xFFd3c6aa),
-        error: Color(0xFFe67e80),
-        outline: Color(0xFF4b565c),
-      ),
-      scaffoldBackgroundColor: const Color(0xFF232a2e),
-      dividerTheme: DividerThemeData(
-        color: const Color(0xFF3d484f).withOpacity(0.5),
-        thickness: 1,
-      ),
-    );
-
-    // LIGHT THEME
-    final lightTheme = ThemeData(
-      useMaterial3: true,
-      brightness: Brightness.light,
-      fontFamily: 'Manrope',
-      colorScheme: const ColorScheme.light(
-        background: Color(0xFFbec5b2),
-        surface: Color(0xFFeaedc8),
-        surfaceVariant: Color(0xFFf0f2d4),
-        onSurfaceVariant: Color(0xFF5C6A72),
-        primary: Color(0xFF8da165),
-        primaryContainer: Color(0xFFdce3b8),
-        secondary: Color(0xFFd699b6),
-        tertiary: Color(0xFF7fbbb3),
-        onBackground: Color(0xFF1e2326),
-        onSurface: Color(0xFF1e2326),
-        onPrimary: Color(0xFFeaedc8),
-        onPrimaryContainer: Color(0xFF1e2326),
-        error: Color(0xFFe67e80),
-        outline: Color(0xFF939f91),
-      ),
-      scaffoldBackgroundColor: const Color(0xFFbec5b2),
-      dividerTheme: DividerThemeData(
-        color: const Color(0xFF939f91).withOpacity(0.5),
-        thickness: 1,
-      ),
-    );
-
     return MaterialApp(
       title: 'EverCal',
       debugShowCheckedModeBanner: false,
-      theme: lightTheme,
-      darkTheme: darkTheme,
+      theme: juneTheme(Brightness.light),
+      darkTheme: juneTheme(Brightness.dark),
+      themeAnimationDuration: const Duration(milliseconds: 600),
+      themeAnimationCurve: juneCalm,
       themeMode: _effectiveThemeMode, // Mode from above
       home: CalendarHome(
         storage: _storage,
