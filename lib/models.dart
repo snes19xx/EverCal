@@ -12,14 +12,6 @@ enum WeatherUnit { celsius, fahrenheit, kelvin }
 enum CalendarViewMode { month, week }
 enum EventSource { manual, imported, khal }
 
-class WeatherData {
-  final double temp;
-  final String description;
-  final IconData icon;
-  const WeatherData(
-      {required this.temp, required this.description, required this.icon});
-}
-
 class CalendarEvent {
   final String id; // stable ID given to each events
   final String title;

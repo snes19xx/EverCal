@@ -16,6 +16,7 @@ import 'models.dart';
 import 'services/ics.dart';
 import 'services/khal.dart';
 import 'services/storage.dart';
+import 'services/weather.dart';
 import 'utils.dart';
 import 'components.dart';
 import 'calendar_views.dart';
@@ -49,7 +50,7 @@ class _CalendarHomeState extends State<CalendarHome> {
   Map<DateTime, List<CalendarEvent>> _importedEvents = {};
   Map<DateTime, List<CalendarEvent>> _khalEvents = {};
 
-  WeatherData? _weather;
+  WeatherReport? _weather;
   bool _isLoading = true;
   String? _errorMessage;
   WeatherUnit _weatherUnit = WeatherUnit.celsius;
@@ -100,7 +101,8 @@ class _CalendarHomeState extends State<CalendarHome> {
     final now = DateTime.now();
     _selectedDate = DateTime(now.year, now.month, now.day);
     _loadEvents();
-    _loadWeather(); // Reads settings, so check view mode there
+    _loadPrefs();
+    _loadWeather();
   }
 
   String _homeDir() => Platform.environment['HOME'] ?? '';
@@ -132,98 +134,24 @@ class _CalendarHomeState extends State<CalendarHome> {
     await widget.storage.updateSettings({'calendar_view': _viewMode.name});
   }
 
-  // Weather with configurable temperature units
+  Future<void> _loadPrefs() async {
+    final settings = await widget.storage.readSettings();
+    if (!mounted) return;
+    setState(() {
+      _viewMode = settings['calendar_view'] == 'week'
+          ? CalendarViewMode.week
+          : CalendarViewMode.month;
+      _weatherUnit = WeatherUnit.values.firstWhere(
+          (u) => u.name == settings['weather_unit'],
+          orElse: () => WeatherUnit.celsius);
+    });
+  }
+
   Future<void> _loadWeather() async {
-    try {
-      // Load Settings & Unit
-      final settings = await widget.storage.readSettings();
-
-      // Load View Mode
-      final savedView = settings['calendar_view'];
-      if (savedView == 'week') {
-        _viewMode = CalendarViewMode.week;
-      } else {
-        _viewMode = CalendarViewMode.month;
-      }
-
-      // Restore Unit
-      final savedUnit = settings['weather_unit'];
-      if (savedUnit == 'fahrenheit') {
-        _weatherUnit = WeatherUnit.fahrenheit;
-      } else if (savedUnit == 'kelvin') {
-        _weatherUnit = WeatherUnit.kelvin;
-      } else {
-        _weatherUnit = WeatherUnit.celsius;
-      }
-
-      double? lat;
-      double? lon;
-
-      if (settings['weather_lat'] != null && settings['weather_lon'] != null) {
-        lat = settings['weather_lat'];
-        lon = settings['weather_lon'];
-      } else {
-        // Auto-detect via IP
-        try {
-          final ipRes = await http.get(Uri.parse('http://ip-api.com/json'));
-          if (ipRes.statusCode == 200) {
-            final data = json.decode(ipRes.body);
-            lat = (data['lat'] as num).toDouble();
-            lon = (data['lon'] as num).toDouble();
-          }
-        } catch (_) {}
-      }
-
-      // If nothing works enjoy Toronto's weather
-      lat ??= 43.6617;
-      lon ??= -79.3951;
-
-      // Fetch Weather
-      final url =
-          'https://api.open-meteo.com/v1/forecast?latitude=$lat&longitude=$lon&current=temperature_2m,weather_code&temperature_unit=celsius';
-
-      final response = await http.get(Uri.parse(url));
-      if (response.statusCode == 200) {
-        final data = json.decode(response.body);
-        final temp = data['current']['temperature_2m'];
-        final code = data['current']['weather_code'];
-
-        String desc = 'Clear';
-        IconData icon = Icons.wb_sunny_rounded;
-
-        if (code <= 1) {
-          desc = 'Clear Sky';
-          icon = Icons.wb_sunny_rounded;
-        } else if (code <= 3) {
-          desc = 'Partly Cloudy';
-          icon = Icons.cloud_rounded;
-        } else if (code <= 48) {
-          desc = 'Foggy';
-          icon = Icons.dehaze_rounded;
-        } else if (code <= 65) {
-          desc = 'Rain';
-          icon = Icons.grain_rounded;
-        } else if (code <= 75) {
-          desc = 'Snow';
-          icon = Icons.ac_unit_rounded;
-        } else if (code <= 99) {
-          desc = 'Thunderstorm';
-          icon = Icons.thunderstorm_rounded;
-        }
-
-        if (mounted) {
-          setState(() {
-            _weather = WeatherData(
-              temp: (temp as num).toDouble(),
-              description: desc,
-              icon: icon,
-            );
-          });
-        }
-      }
-    } catch (_) {
-      /* silent fail */
-    }
+    final settings = await widget.storage.readSettings();
+    final (lat, lon) = await resolveLocation(settings);
+    final report = await fetchWeather(lat, lon);
+    if (mounted && report != null) setState(() => _weather = report);
   }
 
   Future<void> _showLocationSearch() async {
@@ -1196,19 +1124,10 @@ class _CalendarHomeState extends State<CalendarHome> {
                 const SizedBox(height: 16),
 
                 // WEATHER WIDGET
-                if (_weather != null)
+                if (_weather?.forDate(_selectedDate, DateTime.now()) != null)
                   Builder(builder: (context) {
-                    // include units
-                    double displayTemp = _weather!.temp;
-                    String unitSym = '°C';
-
-                    if (_weatherUnit == WeatherUnit.fahrenheit) {
-                      displayTemp = (displayTemp * 9 / 5) + 32;
-                      unitSym = '°F';
-                    } else if (_weatherUnit == WeatherUnit.kelvin) {
-                      displayTemp = displayTemp + 273.15;
-                      unitSym = 'K';
-                    }
+                    final day =
+                        _weather!.forDate(_selectedDate, DateTime.now())!;
 
                     return Padding(
                       padding: const EdgeInsets.only(
@@ -1226,7 +1145,7 @@ class _CalendarHomeState extends State<CalendarHome> {
                             child: Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
-                                Icon(_weather!.icon,
+                                Icon(Icons.cloud_rounded,
                                     size: 24,
                                     color:
                                         theme.colorScheme.onPrimaryContainer),
@@ -1236,7 +1155,7 @@ class _CalendarHomeState extends State<CalendarHome> {
                                       CrossAxisAlignment.start,
                                   children: [
                                     Text(
-                                      '${displayTemp.round()}$unitSym',
+                                      weatherSentence(day, _weatherUnit),
                                       style: theme.textTheme.titleMedium
                                           ?.copyWith(
                                         fontWeight: FontWeight.bold,
@@ -1245,7 +1164,7 @@ class _CalendarHomeState extends State<CalendarHome> {
                                       ),
                                     ),
                                     Text(
-                                      _weather!.description,
+                                      '',
                                       style: theme.textTheme.bodySmall
                                           ?.copyWith(
                                               color: theme.colorScheme
