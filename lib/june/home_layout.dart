@@ -83,13 +83,7 @@ class JuneHomeLayout extends StatelessWidget {
           return Row(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              if (showPlate)
-                AnimatedContainer(
-                  duration: _dur(context),
-                  curve: juneCalm,
-                  width: plateWidth,
-                  child: JunePlate(file: plate),
-                ),
+              _platePanel(context, showPlate, plateWidth),
               Expanded(
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(48, 40, 40, 32),
@@ -191,6 +185,34 @@ class JuneHomeLayout extends StatelessWidget {
     onCollapse: onToggleDay,
     onDelete: onDelete,
   );
+
+  // I animate a 0 to 1 share of the slot. Animating the width itself makes
+  // the plate lag behind a window resize.
+  Widget _platePanel(BuildContext context, bool show, double width) {
+    return TweenAnimationBuilder<double>(
+      tween: Tween(end: show ? 1 : 0),
+      duration: _dur(context),
+      curve: juneCalm,
+      builder: (context, k, _) {
+        if (k <= 0.001) return const SizedBox.shrink();
+        return SizedBox(
+          key: const ValueKey('plate-slot'),
+          width: width * k,
+          child: ClipRect(
+            child: OverflowBox(
+              alignment: Alignment.centerRight,
+              minWidth: width,
+              maxWidth: width,
+              child: Opacity(
+                opacity: k,
+                child: JunePlate(file: plate),
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
 
   // I animate the width and only build the column while it has room, so a
   // collapsed column leaves nothing behind.

@@ -137,6 +137,24 @@ void main() {
     expect(find.byType(JunePlate), findsNothing);
   });
 
+  testWidgets('switching to week slides the plate out', (t) async {
+    size(t, 1000, 650);
+    await t.pumpWidget(app(dayOpen: true, plate: plateFile));
+    await t.pumpAndSettle();
+    final slot = find.byKey(const ValueKey('plate-slot'));
+    expect(t.getSize(slot).width, 325);
+
+    await t.pumpWidget(
+        app(dayOpen: true, plate: plateFile, mode: CalendarViewMode.week));
+    await t.pump(const Duration(milliseconds: 150));
+    final mid = t.getSize(slot).width;
+    expect(mid, greaterThan(0));
+    expect(mid, lessThan(325));
+
+    await t.pumpAndSettle();
+    expect(find.byType(JunePlate), findsNothing);
+  });
+
   testWidgets('the plate steps aside when there is no room', (t) async {
     size(t, 880, 650);
     await t.pumpWidget(app(dayOpen: true, plate: plateFile));
