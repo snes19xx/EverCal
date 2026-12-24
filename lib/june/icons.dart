@@ -124,9 +124,9 @@ class JuneGlyphPainter extends CustomPainter {
         _seg(c, line, 9.5, 15.5, 14.5, 15.5);
         _seg(c, line, 12, 13, 12, 18);
       case JuneGlyph.importFile:
-        c.drawPath(_page(), line);
-        _seg(c, line, 12.5, 18, 12.5, 11.5);
-        c.drawPath(_poly([(9.8, 14.2), (12.5, 11.5), (15.2, 14.2)]), line);
+        _seg(c, line, 12, 3.5, 12, 15);
+        c.drawPath(_poly([(7.5, 10.5), (12, 15), (16.5, 10.5)]), line);
+        c.drawPath(_poly([(4, 15), (4, 20.5), (20, 20.5), (20, 15)]), line);
       case JuneGlyph.folder:
         c.drawPath(
           _poly([
@@ -167,15 +167,12 @@ class JuneGlyphPainter extends CustomPainter {
         _seg(c, line, 15, 15, 20, 20);
       case JuneGlyph.notes:
         c.drawPath(_page(), line);
-        _seg(c, line, 9, 12.5, 16, 12.5);
-        _seg(c, line, 9, 15.5, 16, 15.5);
-        _seg(c, line, 9, 18.5, 13.5, 18.5);
+        _seg(c, line, 9.5, 13, 15.5, 13);
+        _seg(c, line, 9.5, 17, 13.5, 17);
       case JuneGlyph.delete:
         _seg(c, line, 4, 7, 20, 7);
         c.drawPath(_poly([(9.5, 7), (9.5, 4.5), (14.5, 4.5), (14.5, 7)]), line);
         c.drawPath(_poly([(6, 7), (7, 20.5), (17, 20.5), (18, 7)]), line);
-        _seg(c, line, 10, 10.5, 10, 17);
-        _seg(c, line, 14, 10.5, 14, 17);
       case JuneGlyph.calendar:
         _calendar(c, line);
       case JuneGlyph.sun:

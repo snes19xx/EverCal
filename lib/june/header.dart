@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 
 import '../models.dart';
 import '../utils.dart';
+import 'controls.dart';
 import 'icons.dart';
 import 'theme.dart';
 import 'tokens.dart';
@@ -58,31 +59,39 @@ class JuneHeader extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             _group([
-              HeaderLink(
-                'Month',
+              JuneTextButton(
+                label: 'Month',
                 active: isMonth,
                 onTap: isMonth ? null : onToggleMode,
               ),
-              HeaderLink(
-                'Week',
+              JuneTextButton(
+                label: 'Week',
                 active: !isMonth,
                 onTap: isMonth ? onToggleMode : null,
               ),
             ]),
             const SizedBox(width: 28),
             _group([
-              HeaderLink(
-                'Previous',
+              JuneTextButton(
+                label: 'Previous',
                 glyph: JuneGlyph.chevronLeft,
                 onTap: onPrev,
               ),
-              HeaderLink('Next', glyph: JuneGlyph.chevronRight, onTap: onNext),
+              JuneTextButton(
+                label: 'Next',
+                glyph: JuneGlyph.chevronRight,
+                onTap: onNext,
+              ),
             ], gap: 18),
             const SizedBox(width: 28),
             _group([
-              HeaderLink('Day', active: dayColumnOpen, onTap: onToggleDay),
-              HeaderLink('Add', onTap: onAdd),
-              HeaderLink('Settings', onTap: onSettings),
+              JuneTextButton(
+                label: 'Day',
+                active: dayColumnOpen,
+                onTap: onToggleDay,
+              ),
+              JuneTextButton(label: 'Add', onTap: onAdd),
+              JuneTextButton(label: 'Settings', onTap: onSettings),
             ]),
           ],
         ),
@@ -118,72 +127,6 @@ class JuneTitle extends StatelessWidget {
             ),
           ),
         ],
-      ),
-    );
-  }
-}
-
-// June's text button: muted text, an accent underline only when active.
-// With a glyph it draws the icon instead and keeps the label for screen readers.
-class HeaderLink extends StatefulWidget {
-  final String label;
-  final bool active;
-  final JuneGlyph? glyph;
-  final VoidCallback? onTap;
-
-  const HeaderLink(
-    this.label, {
-    super.key,
-    this.active = false,
-    this.glyph,
-    this.onTap,
-  });
-
-  @override
-  State<HeaderLink> createState() => _HeaderLinkState();
-}
-
-class _HeaderLinkState extends State<HeaderLink> {
-  bool _hover = false;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final c = juneOf(context);
-    final colour = widget.active
-        ? c.ink
-        : (_hover && widget.onTap != null ? c.accentDeep : c.muted);
-
-    return MouseRegion(
-      cursor: widget.onTap == null
-          ? SystemMouseCursors.basic
-          : SystemMouseCursors.click,
-      onEnter: (_) => setState(() => _hover = true),
-      onExit: (_) => setState(() => _hover = false),
-      child: GestureDetector(
-        onTap: widget.onTap,
-        child: Container(
-          padding: const EdgeInsets.only(bottom: 3),
-          decoration: BoxDecoration(
-            border: Border(
-              bottom: BorderSide(
-                color: widget.active ? c.accent : Colors.transparent,
-                width: 1,
-              ),
-            ),
-          ),
-          child: widget.glyph != null
-              ? JuneIcon(
-                  widget.glyph!,
-                  size: 18,
-                  color: colour,
-                  semanticLabel: widget.label,
-                )
-              : Text(
-                  widget.label,
-                  style: theme.textTheme.labelLarge!.copyWith(color: colour),
-                ),
-        ),
       ),
     );
   }

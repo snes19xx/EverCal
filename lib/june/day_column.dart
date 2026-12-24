@@ -9,6 +9,7 @@ import '../models.dart';
 import '../services/weather.dart';
 import '../utils.dart';
 import 'calendar_math.dart';
+import 'controls.dart';
 import 'icons.dart';
 import 'theme.dart';
 import 'tokens.dart';
@@ -56,7 +57,7 @@ class JuneDayColumn extends StatelessWidget {
       children: [
         Align(
           alignment: Alignment.centerRight,
-          child: _TextLink(label: 'Close', onTap: onCollapse),
+          child: JuneTextButton(label: 'Close', onTap: onCollapse),
         ),
         const SizedBox(height: 8),
         Text(
@@ -186,9 +187,9 @@ class _EventRowState extends State<_EventRow> {
                                       style: theme.textTheme.bodySmall,
                                     ),
                                   const SizedBox(height: 6),
-                                  _TextLink(
+                                  JuneTextButton(
                                     label: 'Delete',
-                                    color: c.alert,
+                                    colour: c.alert,
                                     onTap: widget.onDelete,
                                   ),
                                 ],
@@ -208,43 +209,6 @@ class _EventRowState extends State<_EventRow> {
                 ),
               ),
             ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _TextLink extends StatefulWidget {
-  final String label;
-  final VoidCallback onTap;
-  final Color? color;
-  const _TextLink({required this.label, required this.onTap, this.color});
-
-  @override
-  State<_TextLink> createState() => _TextLinkState();
-}
-
-class _TextLinkState extends State<_TextLink> {
-  bool _hover = false;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final c = juneOf(context);
-    final colour = widget.color ?? (_hover ? c.accentDeep : c.muted);
-    return MouseRegion(
-      cursor: SystemMouseCursors.click,
-      onEnter: (_) => setState(() => _hover = true),
-      onExit: (_) => setState(() => _hover = false),
-      child: GestureDetector(
-        onTap: widget.onTap,
-        child: Text(
-          widget.label,
-          style: theme.textTheme.labelLarge!.copyWith(
-            color: colour,
-            decoration: _hover ? TextDecoration.underline : null,
-            decorationColor: colour,
           ),
         ),
       ),
