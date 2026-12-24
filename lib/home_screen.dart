@@ -15,12 +15,14 @@ import 'package:intl/intl.dart'; // For LineSplitter
 import 'models.dart';
 import 'services/ics.dart';
 import 'services/khal.dart';
+import 'june/event_dialog.dart';
 import 'june/home_layout.dart';
+import 'june/location_dialog.dart';
+import 'june/overlays.dart';
 import 'services/plates.dart';
 import 'services/storage.dart';
 import 'services/weather.dart';
 import 'utils.dart';
-import 'dialogs.dart';
 
 class CalendarHome extends StatefulWidget {
   final Storage storage;
@@ -168,15 +170,7 @@ class _CalendarHomeState extends State<CalendarHome> {
   }
 
   Future<void> _showLocationSearch() async {
-    final result = await showDialog<Map<String, dynamic>>(
-      context: context,
-      builder: (context) => StatefulBuilder(
-        builder: (context, setDialogState) {
-          return LocationSettingsDialog(currentUnit: _weatherUnit);
-        },
-      ),
-    );
-
+    final result = await showLocationDialog(context, unit: _weatherUnit);
     if (result == null) return;
 
     // PROCESS RESULTS
@@ -195,10 +189,7 @@ class _CalendarHomeState extends State<CalendarHome> {
       settings['weather_lat'] = null;
       settings['weather_lon'] = null;
       needsRefresh = true;
-      if (mounted)
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(const SnackBar(content: Text('Set to Auto-Location')));
+      _say('Using automatic location');
     }
     // City Search
     else if (result['city'] != null && result['city'].toString().isNotEmpty) {
@@ -214,15 +205,9 @@ class _CalendarHomeState extends State<CalendarHome> {
             settings['weather_lat'] = loc['latitude'];
             settings['weather_lon'] = loc['longitude'];
             needsRefresh = true;
-            if (mounted)
-              ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(content: Text('Location set to ${loc['name']}')),
-              );
+            _say('Location set to ${loc['name']}');
           } else {
-            if (mounted)
-              ScaffoldMessenger.of(
-                context,
-              ).showSnackBar(const SnackBar(content: Text('City not found')));
+            _say('City not found');
           }
         }
       } catch (_) {}
@@ -353,11 +338,7 @@ class _CalendarHomeState extends State<CalendarHome> {
         setState(() {
           _isLoading = false;
         });
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text("You don't have khal or you haven't set it up."),
-          ),
-        );
+        _say("You don't have khal or you haven't set it up.");
       }
       return;
     }
@@ -374,9 +355,7 @@ class _CalendarHomeState extends State<CalendarHome> {
         _events = merged;
         _isLoading = false;
       });
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(const SnackBar(content: Text('Khal connected')));
+      _say('Khal connected');
     }
   }
 
@@ -391,6 +370,10 @@ class _CalendarHomeState extends State<CalendarHome> {
       final merged = mergeEventMaps(_manualEvents, _importedEvents);
       if (mounted) setState(() => _events = merged);
     }
+  }
+
+  void _say(String text) {
+    if (mounted) showJuneToast(context, text);
   }
 
   // Add / Import Menu
@@ -563,20 +546,12 @@ class _CalendarHomeState extends State<CalendarHome> {
                         if (confirm == true) {
                           try {
                             await ent.delete();
-                            if (mounted) {
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                const SnackBar(content: Text('Import deleted')),
-                              );
-                            }
+                            _say('Import deleted');
                             if (Navigator.canPop(context))
                               Navigator.pop(context);
                             await _loadEvents();
                           } catch (e) {
-                            if (mounted) {
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                SnackBar(content: Text('Failed: $e')),
-                              );
-                            }
+                            _say('Failed: $e');
                           }
                         }
                       },
@@ -589,20 +564,8 @@ class _CalendarHomeState extends State<CalendarHome> {
   }
 
   Future<void> _showAddEventDialog() async {
-    await showDialog(
-      context: context,
-      builder: (context) {
-        return StatefulBuilder(
-          builder: (context, setStateDialog) {
-            return AddEventDialog(
-              initialSelectedDate: _selectedDate,
-              fnv1aHex: fnv1aHex,
-              onSave: _addEvent,
-            );
-          },
-        );
-      },
-    );
+    final event = await showEventDialog(context, initialDate: _selectedDate);
+    if (event != null) await _addEvent(event.startTime, event);
   }
 
   Future<void> _addEvent(DateTime date, CalendarEvent event) async {
@@ -642,15 +605,7 @@ class _CalendarHomeState extends State<CalendarHome> {
   Future<void> _deleteEvent(DateTime date, CalendarEvent event) async {
     // Khal Events cannot be deleted here (for now)
     if (event.source == EventSource.khal) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text(
-              'Khal events cannot be deleted here. Please use khal/vdirsyncer.',
-            ),
-          ),
-        );
-      }
+      _say('Khal events cannot be deleted here. Please use khal/vdirsyncer.');
       return;
     }
 
@@ -664,36 +619,8 @@ class _CalendarHomeState extends State<CalendarHome> {
 
     // Show Dialog ONLY if recurring
     if (isRecurring) {
-      final selection = await showDialog<String>(
-        context: context,
-        builder: (context) => AlertDialog(
-          title: const Text('Delete Recurring Event?'),
-          content: const Text('How would you like to delete this event?'),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(context, 'cancel'),
-              child: const Text('Cancel'),
-            ),
-            TextButton(
-              onPressed: () => Navigator.pop(context, 'one'),
-              child: const Text('This Event Only'),
-            ),
-            TextButton(
-              onPressed: () => Navigator.pop(context, 'following'),
-              child: const Text('All Following'),
-            ),
-            FilledButton(
-              onPressed: () => Navigator.pop(context, 'all'),
-              style: FilledButton.styleFrom(
-                backgroundColor: Theme.of(context).colorScheme.error,
-              ),
-              child: const Text('All Events'),
-            ),
-          ],
-        ),
-      );
-
-      if (selection == 'cancel' || selection == null) return;
+      final selection = await askRecurringDelete(context);
+      if (selection == null) return;
       result = selection;
     } else {
       // If not recurring,
@@ -846,18 +773,10 @@ class _CalendarHomeState extends State<CalendarHome> {
             // Reload events to refresh the UI and Maps completely
             await _loadEvents();
 
-            if (mounted) {
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(content: Text('Imported event(s) deleted')),
-              );
-            }
+            _say('Imported event(s) deleted');
           }
         } catch (e) {
-          if (mounted) {
-            ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(content: Text('Error deleting import: $e')),
-            );
-          }
+          _say('Error deleting import: $e');
         }
       }
     }
@@ -879,10 +798,7 @@ class _CalendarHomeState extends State<CalendarHome> {
         dialogTitle: 'Import ICS',
       );
       if (result == null) {
-        if (mounted)
-          ScaffoldMessenger.of(
-            context,
-          ).showSnackBar(const SnackBar(content: Text('Import cancelled')));
+        _say('Import cancelled');
         return;
       }
       final picked = result.files.single;
@@ -920,15 +836,9 @@ class _CalendarHomeState extends State<CalendarHome> {
       await File(destPath).writeAsString(jsonStr);
 
       await _loadEvents();
-      if (mounted)
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(const SnackBar(content: Text('Import Successful')));
+      _say('Import successful');
     } catch (e) {
-      if (mounted)
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text('Import failed: $e')));
+      _say('Import failed: $e');
     }
   }
 

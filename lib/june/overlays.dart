@@ -71,6 +71,36 @@ Future<T?> showJuneOverlay<T>(
   );
 }
 
+// Cancel closes the overlay with null.
+class JuneActions extends StatelessWidget {
+  final String label;
+  final VoidCallback? onTap;
+  final Color? colour;
+
+  const JuneActions({
+    super.key,
+    required this.label,
+    required this.onTap,
+    this.colour,
+  });
+
+  @override
+  Widget build(BuildContext context) => Row(
+    mainAxisAlignment: MainAxisAlignment.end,
+    children: [
+      Padding(
+        padding: const EdgeInsets.only(top: 4),
+        child: JuneTextButton(
+          label: 'Cancel',
+          onTap: () => Navigator.pop(context),
+        ),
+      ),
+      const SizedBox(width: 20),
+      JuneBoilButton(label: label, colour: colour, onTap: onTap),
+    ],
+  );
+}
+
 Future<bool> confirmJune(
   BuildContext context, {
   required String title,
@@ -86,20 +116,10 @@ Future<bool> confirmJune(
       children: [
         Text(title, style: Theme.of(context).textTheme.titleLarge),
         const SizedBox(height: 24),
-        Row(
-          mainAxisAlignment: MainAxisAlignment.end,
-          children: [
-            JuneTextButton(
-              label: 'Cancel',
-              onTap: () => Navigator.pop(context, false),
-            ),
-            const SizedBox(width: 20),
-            JuneBoilButton(
-              label: confirmLabel,
-              colour: destructive ? juneOf(context).alert : null,
-              onTap: () => Navigator.pop(context, true),
-            ),
-          ],
+        JuneActions(
+          label: confirmLabel,
+          colour: destructive ? juneOf(context).alert : null,
+          onTap: () => Navigator.pop(context, true),
         ),
       ],
     ),

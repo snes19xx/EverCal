@@ -198,11 +198,13 @@ class JuneBoilButton extends StatelessWidget {
                     JuneIcon(glyph!, size: 18, color: ink),
                     const SizedBox(width: 7),
                   ],
-                  Text(
-                    label,
-                    style: Theme.of(
-                      context,
-                    ).textTheme.labelLarge!.copyWith(color: ink),
+                  Flexible(
+                    child: Text(
+                      label,
+                      style: Theme.of(
+                        context,
+                      ).textTheme.labelLarge!.copyWith(color: ink),
+                    ),
                   ),
                 ],
               ),

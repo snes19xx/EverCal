@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 
 import '../models.dart';
 import 'calendar_math.dart';
+import 'controls.dart';
 import 'theme.dart';
 import 'tokens.dart';
 
@@ -19,6 +20,8 @@ class JuneMonthView extends StatelessWidget {
   final Map<DateTime, List<CalendarEvent>> events;
   final ValueChanged<DateTime> onSelect;
   final double rowHeight;
+  // The date picker's size: smaller marks, no event dots.
+  final bool compact;
 
   const JuneMonthView({
     super.key,
@@ -28,6 +31,7 @@ class JuneMonthView extends StatelessWidget {
     required this.events,
     required this.onSelect,
     this.rowHeight = 48,
+    this.compact = false,
   });
 
   @override
@@ -53,7 +57,7 @@ class JuneMonthView extends StatelessWidget {
               ),
           ],
         ),
-        const SizedBox(height: 18),
+        SizedBox(height: compact ? 6 : 18),
         for (var r = 0; r < rows; r++)
           SizedBox(
             height: rowHeight,
@@ -69,6 +73,7 @@ class JuneMonthView extends StatelessWidget {
                       hasEvents: (events[d] ?? const []).any(
                         (e) => !e.isHidden,
                       ),
+                      compact: compact,
                       onTap: () => onSelect(d),
                     ),
                   ),
@@ -80,12 +85,13 @@ class JuneMonthView extends StatelessWidget {
   }
 }
 
-class _DayCell extends StatefulWidget {
+class _DayCell extends StatelessWidget {
   final DateTime date;
   final bool inMonth;
   final bool isToday;
   final bool isSelected;
   final bool hasEvents;
+  final bool compact;
   final VoidCallback onTap;
 
   const _DayCell({
@@ -94,89 +100,77 @@ class _DayCell extends StatefulWidget {
     required this.isToday,
     required this.isSelected,
     required this.hasEvents,
+    required this.compact,
     required this.onTap,
   });
 
   @override
-  State<_DayCell> createState() => _DayCellState();
-}
-
-class _DayCellState extends State<_DayCell> {
-  bool _hover = false;
-  bool _down = false;
-
-  @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
+    final text = Theme.of(context).textTheme;
     final c = juneOf(context);
     final still = MediaQuery.disableAnimationsOf(context);
+    final size = compact ? 28.0 : 34.0;
 
-    final Color ink;
-    if (widget.isSelected) {
-      ink = c.paper;
-    } else if (!widget.inMonth) {
-      ink = c.rule;
-    } else if (_hover || widget.isToday) {
-      ink = c.accentDeep;
-    } else {
-      ink = c.ink;
-    }
+    return JuneTouch(
+      onTap: onTap,
+      selected: isSelected,
+      builder: (context, s) {
+        final Color ink;
+        if (isSelected) {
+          ink = c.paper;
+        } else if (!inMonth) {
+          ink = c.rule;
+        } else if (s.hover || isToday) {
+          ink = c.accentDeep;
+        } else {
+          ink = c.ink;
+        }
 
-    // The mark is a circle: June draws a station or vertex as one.
-    final mark = Container(
-      width: 34,
-      height: 34,
-      decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        color: widget.isSelected ? c.accent : Colors.transparent,
-        border: widget.isToday && !widget.isSelected
-            ? Border.all(color: c.accent, width: 1.5)
-            : null,
-      ),
-      alignment: Alignment.center,
-      child: Text(
-        '${widget.date.day}',
-        style: theme.textTheme.bodyLarge!.copyWith(
-          color: ink,
-          fontFeatures: juneTabular,
-          height: 1,
-        ),
-      ),
-    );
+        // The mark is a circle: June draws a station or vertex as one.
+        final mark = Container(
+          width: size,
+          height: size,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            color: isSelected ? c.accent : Colors.transparent,
+            border: isToday && !isSelected
+                ? Border.all(color: c.accent, width: 1.5)
+                : null,
+          ),
+          alignment: Alignment.center,
+          child: Text(
+            '${date.day}',
+            style: (compact ? text.bodyMedium : text.bodyLarge)!.copyWith(
+              color: ink,
+              fontFeatures: juneTabular,
+              height: 1,
+            ),
+          ),
+        );
 
-    return MouseRegion(
-      cursor: SystemMouseCursors.click,
-      onEnter: (_) => setState(() => _hover = true),
-      onExit: (_) => setState(() => _hover = false),
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTapDown: (_) => setState(() => _down = true),
-        onTapCancel: () => setState(() => _down = false),
-        onTapUp: (_) => setState(() => _down = false),
-        onTap: widget.onTap,
-        child: AnimatedSlide(
-          offset: Offset(0, _down ? 0.02 : (_hover && !still ? -0.04 : 0)),
+        return AnimatedSlide(
+          offset: Offset(0, s.down ? 0.02 : (s.hover && !still ? -0.04 : 0)),
           duration: const Duration(milliseconds: 280),
           curve: juneSpring,
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               mark,
-              const SizedBox(height: 4),
-              Container(
-                width: 4,
-                height: 4,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: widget.hasEvents && widget.inMonth
-                      ? c.muted
-                      : Colors.transparent,
+              if (!compact) ...[
+                const SizedBox(height: 4),
+                Container(
+                  width: 4,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: hasEvents && inMonth ? c.muted : Colors.transparent,
+                  ),
                 ),
-              ),
+              ],
             ],
           ),
-        ),
-      ),
+        );
+      },
     );
   }
 }
