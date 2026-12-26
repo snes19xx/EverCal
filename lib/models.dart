@@ -3,8 +3,6 @@
 /// Contains all data models and enums used throughout the EverCal application.
 /// This includes Theme settings, Weather units, and the core CalendarEvent class.
 
-import 'package:flutter/material.dart'; // For IconData
-import 'dart:convert';
 
 // Enums
 enum AppThemeSetting { dark, light, auto }

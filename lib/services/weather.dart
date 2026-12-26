@@ -4,6 +4,7 @@
 /// the day column uses to describe them.
 
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:http/http.dart' as http;
 
@@ -131,6 +132,34 @@ Future<(double, double)> resolveLocation(Map<String, dynamic> settings,
     if (client == null) c.close();
   }
   return (43.6617, -79.3951);
+}
+
+// The best match for a typed name; null when there is none.
+Future<({String name, double lat, double lon})?> findCity(
+  String name, {
+  http.Client? client,
+}) async {
+  final c = client ?? http.Client();
+  try {
+    final res = await c.get(
+      Uri.https('geocoding-api.open-meteo.com', '/v1/search', {
+        'name': name,
+        'count': '1',
+        'format': 'json',
+      }),
+    );
+    if (res.statusCode != 200) throw HttpException('${res.statusCode}');
+    final results = json.decode(res.body)['results'];
+    if (results is! List || results.isEmpty) return null;
+    final loc = results.first;
+    return (
+      name: loc['name'] as String,
+      lat: (loc['latitude'] as num).toDouble(),
+      lon: (loc['longitude'] as num).toDouble(),
+    );
+  } finally {
+    if (client == null) c.close();
+  }
 }
 
 String formatTemp(double celsius, WeatherUnit unit) {

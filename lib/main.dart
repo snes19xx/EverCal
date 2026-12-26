@@ -28,7 +28,6 @@ class _MyCalendarAppState extends State<MyCalendarApp> {
   AppThemeSetting _themeSetting = AppThemeSetting.auto; //Default setting
   ThemeMode _effectiveThemeMode = ThemeMode.dark; // Default theme
   StreamSubscription<FileSystemEvent>? _themeFileSubscription;
-  WeatherUnit _weatherUnit = WeatherUnit.celsius; // Default weather unit
   final Storage _storage = Storage.forHome();
 
   String get _stateFilePath {
@@ -54,17 +53,6 @@ class _MyCalendarAppState extends State<MyCalendarApp> {
     // Check JSON settings first
     final settings = await _storage.readSettings();
     final mode = settings['theme_mode'] ?? 'auto';
-    final savedUnit = settings['weather_unit'];
-    if (savedUnit == 'fahrenheit')
-      _weatherUnit = WeatherUnit.fahrenheit;
-    else if (savedUnit == 'kelvin')
-      _weatherUnit = WeatherUnit.kelvin;
-    else
-      _weatherUnit = WeatherUnit.celsius;
-
-    // Load View Mode
-    final savedView = settings['calendar_view'];
-    
     if (mode == 'light') {
       setState(() => _themeSetting = AppThemeSetting.light);
       _updateManualTheme(ThemeMode.light);

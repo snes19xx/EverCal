@@ -1,18 +1,14 @@
 /// home_screen.dart
 ///
-/// Contains the main Stateful implementation of the Calendar:
-/// file I/O, parsing (ICS/JSON/Khal), recurrence generation,
-/// weather fetching, and layout management.
+/// The state behind the window, and what each control does.
 
 import 'package:flutter/material.dart';
 import 'dart:io';
 import 'dart:async';
-import 'dart:convert';
-import 'package:http/http.dart' as http;
 import 'package:file_picker/file_picker.dart';
-import 'package:intl/intl.dart'; // For LineSplitter
 
 import 'models.dart';
+import 'services/events.dart';
 import 'services/ics.dart';
 import 'services/khal.dart';
 import 'june/add_panel.dart';
@@ -24,7 +20,6 @@ import 'june/settings_panel.dart';
 import 'services/plates.dart';
 import 'services/storage.dart';
 import 'services/weather.dart';
-import 'utils.dart';
 
 class CalendarHome extends StatefulWidget {
   final Storage storage;
@@ -72,43 +67,6 @@ class _CalendarHomeState extends State<CalendarHome> {
     initialScrollOffset: 520,
   ); // 9 AM = 9 * 60
 
-  // HELPER FUNCTION
-
-  void _updateMasterEvent(CalendarEvent oldMaster, CalendarEvent newMaster) {
-    // Find where the master lives in the map
-    final masterDate = DateTime(
-      oldMaster.startTime.year,
-      oldMaster.startTime.month,
-      oldMaster.startTime.day,
-    );
-
-    if (_manualEvents[masterDate] != null) {
-      final index = _manualEvents[masterDate]!.indexWhere(
-        (e) => e.id == oldMaster.id,
-      );
-      if (index != -1) {
-        _manualEvents[masterDate]![index] = newMaster;
-      }
-    }
-
-    // Clear all generated instances of this event from memory
-    _manualEvents.forEach((d, list) {
-      list.removeWhere((e) => e.id.startsWith('${oldMaster.id}_r'));
-    });
-
-    // Regenerate with new rules
-    final now = DateTime.now();
-    if (newMaster.rrule != null) {
-      generateRecurrences(
-        _manualEvents,
-        newMaster,
-        newMaster.rrule!,
-        DateTime(now.year - 1),
-        DateTime(now.year + 2),
-      );
-    }
-  }
-
   @override
   void initState() {
     super.initState();
@@ -118,22 +76,6 @@ class _CalendarHomeState extends State<CalendarHome> {
     _loadPrefs();
     _loadPlates();
     _loadWeather();
-  }
-
-  String _joinPath(List<String> parts) {
-    final sep = Platform.pathSeparator;
-    return parts.where((p) => p.isNotEmpty).join(sep);
-  }
-
-  String _basename(String path) {
-    final sep = Platform.pathSeparator;
-    final parts = path.split(sep);
-    return parts.isEmpty ? path : parts.last;
-  }
-
-  String _sanitizeFilename(String name) {
-    final bad = RegExp(r'[\\/:*?"<>|]');
-    return name.replaceAll(bad, '_').trim();
   }
 
   // Toggle View Mode
@@ -194,23 +136,16 @@ class _CalendarHomeState extends State<CalendarHome> {
     }
     // City Search
     else if (result['city'] != null && result['city'].toString().isNotEmpty) {
-      final cityName = result['city'];
       try {
-        final url =
-            'https://geocoding-api.open-meteo.com/v1/search?name=$cityName&count=1&format=json';
-        final res = await http.get(Uri.parse(url));
-        if (res.statusCode == 200) {
-          final data = json.decode(res.body);
-          if (data['results'] != null && data['results'].isNotEmpty) {
-            final loc = data['results'][0];
-            settings['weather_lat'] = loc['latitude'];
-            settings['weather_lon'] = loc['longitude'];
-            settings['weather_place'] = loc['name'];
-            needsRefresh = true;
-            _say('Location set to ${loc['name']}');
-          } else {
-            _say('City not found');
-          }
+        final loc = await findCity(result['city']);
+        if (loc == null) {
+          _say('City not found');
+        } else {
+          settings['weather_lat'] = loc.lat;
+          settings['weather_lon'] = loc.lon;
+          settings['weather_place'] = loc.name;
+          needsRefresh = true;
+          _say('Location set to ${loc.name}');
         }
       } catch (_) {}
     }
@@ -245,59 +180,7 @@ class _CalendarHomeState extends State<CalendarHome> {
       }
 
       // Imports (JSON)
-      _importedEvents = {};
-      final iDir = widget.storage.importsDir;
-      if (await iDir.exists()) {
-        final files = await iDir
-            .list(recursive: false, followLinks: false)
-            .toList();
-        for (final ent in files) {
-          if (ent is! File) continue;
-          if (!ent.path.toLowerCase().endsWith('.json')) continue;
-
-          try {
-            final content = await ent.readAsString();
-            final List<dynamic> rawList = json.decode(content);
-            final sourceId = _basename(ent.path);
-
-            final loadedMap = <DateTime, List<CalendarEvent>>{};
-            for (final item in rawList) {
-              if (item is! Map<String, dynamic>) continue;
-              final e = CalendarEvent.fromJson(item, sourceId);
-              if (e.id.isEmpty) {
-                // If an old JSON file somehow has no ids,
-                final sig =
-                    '${sourceId}|${e.title}|${e.startTime.toIso8601String()}|${e.endTime.toIso8601String()}|${e.location ?? ""}|${e.description ?? ""}';
-                final fixed = CalendarEvent(
-                  id: 'imp_${fnv1aHex(sig)}',
-                  title: e.title,
-                  startTime: e.startTime,
-                  endTime: e.endTime,
-                  location: e.location,
-                  description: e.description,
-                  source: e.source,
-                  sourceId: e.sourceId,
-                );
-                final date = DateTime(
-                  fixed.startTime.year,
-                  fixed.startTime.month,
-                  fixed.startTime.day,
-                );
-                loadedMap.putIfAbsent(date, () => []).add(fixed);
-              } else {
-                final date = DateTime(
-                  e.startTime.year,
-                  e.startTime.month,
-                  e.startTime.day,
-                );
-                loadedMap.putIfAbsent(date, () => []).add(e);
-              }
-            }
-
-            _importedEvents = mergeEventMaps(_importedEvents, loadedMap);
-          } catch (_) {}
-        }
-      }
+      _importedEvents = await loadImports(widget.storage.importsDir);
 
       // Khal
       _khalEvents = {};
@@ -446,12 +329,12 @@ class _CalendarHomeState extends State<CalendarHome> {
     files.sort(
       (a, b) => b.statSync().modified.compareTo(a.statSync().modified),
     );
-    return [for (final f in files) _basename(f.path)];
+    return [for (final f in files) f.uri.pathSegments.last];
   }
 
   Future<bool> _deleteImport(String name) async {
     try {
-      await File(_joinPath([widget.storage.importsDir.path, name])).delete();
+      await File('${widget.storage.importsDir.path}/$name').delete();
     } catch (e) {
       _say('Failed: $e');
       return false;
@@ -498,8 +381,6 @@ class _CalendarHomeState extends State<CalendarHome> {
     _saveManualEventsToDisk();
   }
 
-  bool _sameEvent(CalendarEvent a, CalendarEvent b) => a.id == b.id;
-
   Future<void> _deleteEvent(DateTime date, CalendarEvent event) async {
     // Khal Events cannot be deleted here (for now)
     if (event.source == EventSource.khal) {
@@ -525,85 +406,8 @@ class _CalendarHomeState extends State<CalendarHome> {
       result = 'one';
     }
 
-    // MANUAL EVENTS
     if (event.source == EventSource.manual) {
-      final masterId = event.id.contains('_r')
-          ? event.id.split('_r')[0]
-          : event.id;
-
-      CalendarEvent? masterEvent;
-      for (var list in _manualEvents.values) {
-        try {
-          masterEvent = list.firstWhere(
-            (e) => e.id == masterId && !e.isGenerated,
-          );
-          break;
-        } catch (_) {}
-      }
-
-      if (masterEvent != null) {
-        if (result == 'one') {
-          // A: THIS EVENT ONLY (with Exception)
-          final newExceptions = List<DateTime>.from(masterEvent.exceptionDates);
-          newExceptions.add(event.startTime);
-
-          // Check if it is hiding the master itself
-          bool masterNowHidden = newExceptions.any(
-            (ex) =>
-                ex.year == masterEvent!.startTime.year &&
-                ex.month == masterEvent.startTime.month &&
-                ex.day == masterEvent.startTime.day,
-          );
-
-          final updatedMaster = masterEvent.copyWith(
-            exceptionDates: newExceptions,
-            isHidden: masterNowHidden,
-          );
-          _updateMasterEvent(masterEvent, updatedMaster);
-        } else if (result == 'following') {
-          // B: ALL FOLLOWING (Truncate)
-          final cutOffDate = event.startTime.subtract(
-            const Duration(seconds: 1),
-          );
-          final untillStr = fmtIcsTime.format(cutOffDate);
-
-          String newRrule = masterEvent.rrule ?? "";
-          if (newRrule.contains('UNTIL=')) {
-            newRrule = newRrule.replaceAll(
-              RegExp(r'UNTIL=[^;]+'),
-              'UNTIL=$untillStr',
-            );
-          } else {
-            newRrule += ';UNTIL=$untillStr';
-          }
-          if (newRrule.contains('COUNT=')) {
-            newRrule = newRrule.replaceAll(RegExp(r';?COUNT=[^;]+'), '');
-          }
-
-          final updatedMaster = CalendarEvent(
-            id: masterEvent.id,
-            title: masterEvent.title,
-            startTime: masterEvent.startTime,
-            endTime: masterEvent.endTime,
-            location: masterEvent.location,
-            description: masterEvent.description,
-            source: masterEvent.source,
-            sourceId: masterEvent.sourceId,
-            rrule: newRrule,
-            isGenerated: false,
-            exceptionDates: masterEvent.exceptionDates,
-          );
-          _updateMasterEvent(masterEvent, updatedMaster);
-        } else if (result == 'all') {
-          // C: DELETE ALL
-          _manualEvents.forEach((_, list) {
-            list.removeWhere(
-              (e) => e.id == masterId || e.id.startsWith('${masterId}_r'),
-            );
-          });
-        }
-      }
-
+      deleteManual(_manualEvents, event, result);
       setState(() {
         _events = mergeEventMaps(
           mergeEventMaps(_manualEvents, _importedEvents),
@@ -612,70 +416,14 @@ class _CalendarHomeState extends State<CalendarHome> {
       });
       _saveManualEventsToDisk();
     }
-    // IMPORTED EVENTS
     else if (event.source == EventSource.imported && event.sourceId != null) {
-      final file = File(
-        _joinPath([widget.storage.importsDir.path, event.sourceId!]),
-      );
-
-      // Identify the group ID (strip the _r suffix)
-      final masterId = event.id.contains('_r')
-          ? event.id.split('_r')[0]
-          : event.id;
-
-      if (await file.exists()) {
-        try {
-          final content = await file.readAsString();
-          final List<dynamic> jsonList = json.decode(content);
-          final List<dynamic> keptList = [];
-          bool listChanged = false;
-
-          for (final item in jsonList) {
-            if (item is! Map<String, dynamic>) continue;
-
-            final String itemId = item['id'] ?? '';
-            // Determine if this item belongs to the event group
-            final bool isTargetGroup =
-                (itemId == masterId || itemId.startsWith('${masterId}_r'));
-
-            bool shouldDelete = false;
-
-            if (isTargetGroup) {
-              if (result == 'all') {
-                shouldDelete = true;
-              } else if (result == 'following') {
-                // Parse time to compare
-                final DateTime itemStart = DateTime.parse(item['startTime']);
-                // Delete if it starts on or after the selected instance
-                if (itemStart.isAtSameMomentAs(event.startTime) ||
-                    itemStart.isAfter(event.startTime)) {
-                  shouldDelete = true;
-                }
-              } else {
-                // 'one' - only exact ID match
-                if (itemId == event.id) {
-                  shouldDelete = true;
-                }
-              }
-            }
-
-            if (shouldDelete) {
-              listChanged = true;
-            } else {
-              keptList.add(item);
-            }
-          }
-
-          if (listChanged) {
-            await file.writeAsString(json.encode(keptList));
-            // Reload events to refresh the UI and Maps completely
-            await _loadEvents();
-
-            _say('Imported event(s) deleted');
-          }
-        } catch (e) {
-          _say('Error deleting import: $e');
-        }
+      final file = File('${widget.storage.importsDir.path}/${event.sourceId}');
+      try {
+        if (!await deleteImported(file, event, result)) return;
+        await _loadEvents();
+        _say('Imported event(s) deleted');
+      } catch (e) {
+        _say('Error deleting import: $e');
       }
     }
   }
@@ -704,35 +452,7 @@ class _CalendarHomeState extends State<CalendarHome> {
       if (path == null) return;
 
       await widget.storage.ensureDirs();
-      final originalName = _sanitizeFilename(
-        picked.name.isNotEmpty ? picked.name : 'import.ics',
-      );
-      final stamp = DateFormat('yyyyMMdd_HHmmss').format(DateTime.now());
-
-      final destName = originalName.toLowerCase().endsWith('.ics')
-          ? '${originalName.substring(0, originalName.length - 4)}_$stamp.json'
-          : '${originalName}_$stamp.json';
-      final destPath = _joinPath([widget.storage.importsDir.path, destName]);
-
-      final content = await File(path).readAsString();
-
-      final now = DateTime.now();
-      final minView = DateTime(now.year - 5, 1, 1);
-      final maxView = DateTime(now.year + 5, 12, 31);
-
-      final parsedMap = parseIcs(
-        content,
-        source: EventSource.imported,
-        sourceId: destName, // owning file id
-        minViewable: minView,
-        maxDate: maxView,
-      );
-
-      final flatList = parsedMap.values.expand((x) => x).toList();
-      final jsonStr = json.encode(flatList.map((e) => e.toJson()).toList());
-
-      await File(destPath).writeAsString(jsonStr);
-
+      await importIcs(File(path), picked.name, widget.storage.importsDir);
       await _loadEvents();
       _say('Import successful');
     } catch (e) {

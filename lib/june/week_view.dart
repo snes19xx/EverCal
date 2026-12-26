@@ -183,7 +183,6 @@ class JuneWeekView extends StatelessWidget {
     double width,
   ) {
     final theme = Theme.of(context);
-    final c = juneOf(context);
     final list =
         (events[day] ?? const <CalendarEvent>[])
             .where((e) => !e.isHidden && !isAllDay(e))
