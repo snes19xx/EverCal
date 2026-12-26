@@ -394,9 +394,8 @@ class _CalendarHomeState extends State<CalendarHome> {
     final imports = await _importNames();
     final place = await _placeName();
     if (!mounted) return;
-    await showJuneOverlay<void>(
+    await showJunePage<void>(
       context,
-      maxWidth: 660,
       builder: (_) => JuneSettingsPanel(
         scheme: widget.scheme,
         onScheme: widget.onScheme,

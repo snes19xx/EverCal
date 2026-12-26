@@ -18,6 +18,8 @@ import 'theme.dart';
 const double _thumb = 56;
 const double _gap = 14;
 const double _half = _thumb * 4 + _gap * 3;
+const double _ring = 6;
+const double junePickerWidth = _half * 2 + 36 + _ring * 2;
 
 class JunePlatePicker extends StatefulWidget {
   final PlateStore store;
@@ -149,95 +151,123 @@ class _JunePlatePickerState extends State<JunePlatePicker> {
     );
   }
 
-  Widget _year(List<String> names) => Wrap(
-    spacing: _gap,
-    runSpacing: 10,
-    children: [
-      for (var m = 1; m <= 12; m++)
+  Widget _pictures(List<Widget> children) =>
+      Wrap(spacing: _gap, runSpacing: 10, children: children);
+
+  Widget _year(List<String> names) => _pictures([
+    for (var m = 1; m <= 12; m++)
+      _picture(
+        resolvePlate(m, _assigned, names)!,
+        label: DateFormat.MMM().format(DateTime(2026, m)),
+        chosen: m == _month,
+        onTap: () => setState(() => _month = m),
+        under: ExcludeSemantics(
+          child: Text(
+            DateFormat.MMM().format(DateTime(2026, m)),
+            style: Theme.of(context).textTheme.labelMedium,
+          ),
+        ),
+      ),
+  ]);
+
+  Widget _choices(List<String> names) {
+    final current = resolvePlate(_month, _assigned, names);
+    return _pictures([
+      for (final n in names)
         _picture(
-          resolvePlate(m, _assigned, names)!,
-          label: DateFormat.MMM().format(DateTime(2026, m)),
-          chosen: m == _month,
-          onTap: () => setState(() => _month = m),
-          under: ExcludeSemantics(
-            child: Text(
-              DateFormat.MMM().format(DateTime(2026, m)),
-              style: Theme.of(context).textTheme.labelMedium,
+          n,
+          label: n,
+          chosen: n == current,
+          onTap: () => _change({..._assigned, '$_month': n}),
+          under: JuneTouch(
+            onTap: () => _remove(n),
+            semanticLabel: 'Remove $n',
+            builder: (context, s) => Padding(
+              padding: const EdgeInsets.all(4),
+              child: JuneIcon(
+                JuneGlyph.close,
+                size: 12,
+                color: s.hover ? juneOf(context).alert : juneOf(context).muted,
+              ),
             ),
           ),
         ),
-    ],
+    ]);
+  }
+
+  Widget _addButton() => JuneBoilButton(
+    label: _adding ? 'Adding' : 'Add your own',
+    glyph: JuneGlyph.plus,
+    onTap: _adding ? null : _add,
   );
 
-  Widget _choices(List<String> names) {
-    final text = Theme.of(context).textTheme;
-    final current = resolvePlate(_month, _assigned, names);
-    return Column(
+  Widget _column(Widget head, Widget below) => SizedBox(
+    width: _half,
+    child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        if (names.isNotEmpty) ...[
-          Text(
-            'Plate for ${DateFormat.MMMM().format(DateTime(2026, _month))}',
-            style: text.titleSmall,
-          ),
-          const SizedBox(height: 14),
-          Wrap(
-            spacing: _gap,
-            runSpacing: 10,
-            children: [
-              for (final n in names)
-                _picture(
-                  n,
-                  label: n,
-                  chosen: n == current,
-                  onTap: () => _change({..._assigned, '$_month': n}),
-                  under: JuneTouch(
-                    onTap: () => _remove(n),
-                    semanticLabel: 'Remove $n',
-                    builder: (context, s) => Padding(
-                      padding: const EdgeInsets.all(4),
-                      child: JuneIcon(
-                        JuneGlyph.close,
-                        size: 12,
-                        color: s.hover
-                            ? juneOf(context).alert
-                            : juneOf(context).muted,
-                      ),
-                    ),
-                  ),
-                ),
-            ],
-          ),
-          const SizedBox(height: 14),
-        ],
-        JuneBoilButton(
-          label: _adding ? 'Adding' : 'Add your own',
-          glyph: JuneGlyph.plus,
-          onTap: _adding ? null : _add,
+        SizedBox(
+          height: 36,
+          child: Align(alignment: Alignment.centerLeft, child: head),
         ),
-        const SizedBox(height: 10),
-        Text(
-          names.isEmpty
-              ? 'Add a picture to give each month a plate'
-              : 'Best at 800 by 1600 pixels',
-          style: text.bodySmall,
-        ),
+        const SizedBox(height: 14),
+        below,
       ],
-    );
-  }
+    ),
+  );
 
   @override
   Widget build(BuildContext context) {
     final names = _names;
     if (names == null) return const SizedBox(height: 40);
-    if (names.isEmpty) return _choices(names);
-    return Wrap(
-      spacing: 40,
-      runSpacing: 28,
-      children: [
-        SizedBox(width: _half, child: _year(names)),
-        SizedBox(width: _half, child: _choices(names)),
-      ],
+    final text = Theme.of(context).textTheme;
+    final title = Text('Plates', style: text.titleLarge);
+    if (names.isEmpty) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          title,
+          const SizedBox(height: 14),
+          _addButton(),
+          const SizedBox(height: 10),
+          Text(
+            'Add a picture to give each month a plate',
+            style: text.bodySmall,
+          ),
+        ],
+      );
+    }
+    return Padding(
+      // Room for the ring round the first picture.
+      padding: const EdgeInsets.symmetric(horizontal: _ring),
+      child: Wrap(
+        spacing: 36,
+        runSpacing: 28,
+        children: [
+          _column(title, _year(names)),
+          _column(
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    'Plate for ${DateFormat.MMMM().format(DateTime(2026, _month))}',
+                    style: text.titleSmall,
+                  ),
+                ),
+                _addButton(),
+              ],
+            ),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                _choices(names),
+                const SizedBox(height: 6),
+                Text('Best at 800 by 1600 pixels', style: text.bodySmall),
+              ],
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

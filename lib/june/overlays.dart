@@ -71,6 +71,26 @@ Future<T?> showJuneOverlay<T>(
   );
 }
 
+// A sheet of paper over the whole window; Escape closes it.
+Future<T?> showJunePage<T>(
+  BuildContext context, {
+  required WidgetBuilder builder,
+}) => showGeneralDialog<T>(
+  context: context,
+  barrierDismissible: true,
+  barrierLabel: 'Close',
+  barrierColor: Colors.transparent,
+  transitionDuration: MediaQuery.disableAnimationsOf(context)
+      ? Duration.zero
+      : const Duration(milliseconds: 300),
+  pageBuilder: (context, _, _) =>
+      Material(color: juneOf(context).paper, child: builder(context)),
+  transitionBuilder: (context, anim, _, child) => FadeTransition(
+    opacity: anim.drive(CurveTween(curve: juneCalm)),
+    child: child,
+  ),
+);
+
 // Cancel closes the overlay with null.
 class JuneActions extends StatelessWidget {
   final String label;

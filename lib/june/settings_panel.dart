@@ -1,6 +1,7 @@
 /// settings_panel.dart
 ///
-/// Every setting on one scrolling sheet. Changes apply as they are made.
+/// Every setting on one page: plates on the right, the rest on the left.
+/// Changes apply as they are made.
 
 import 'package:flutter/material.dart';
 
@@ -117,7 +118,7 @@ class _JuneSettingsPanelState extends State<JuneSettingsPanel> {
       child: stacked
           ? Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [heading, const SizedBox(height: 14), child],
+              children: [heading, const SizedBox(height: 10), child],
             )
           : Row(
               children: [
@@ -179,93 +180,86 @@ class _JuneSettingsPanelState extends State<JuneSettingsPanel> {
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
-    final sections = LayoutBuilder(
-      builder: (context, box) {
-        final stacked = box.maxWidth < 460;
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            _section(
-              'Colorscheme',
-              _choice(
-                const [
-                  (AppThemeSetting.dark, 'Dark'),
-                  (AppThemeSetting.light, 'Light'),
-                  (AppThemeSetting.auto, 'Auto'),
-                ],
-                _scheme,
-                (v) {
-                  setState(() => _scheme = v);
-                  widget.onScheme(v);
-                },
+    Widget sections({required bool stacked}) => Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _section(
+          'Colorscheme',
+          _choice(
+            const [
+              (AppThemeSetting.dark, 'Dark'),
+              (AppThemeSetting.light, 'Light'),
+              (AppThemeSetting.auto, 'Auto'),
+            ],
+            _scheme,
+            (v) {
+              setState(() => _scheme = v);
+              widget.onScheme(v);
+            },
+          ),
+          stacked: stacked,
+        ),
+        _section(
+          'Weather unit',
+          _choice(
+            const [
+              (WeatherUnit.celsius, 'Celsius'),
+              (WeatherUnit.fahrenheit, 'Fahrenheit'),
+              (WeatherUnit.kelvin, 'Kelvin'),
+            ],
+            _unit,
+            (v) {
+              setState(() => _unit = v);
+              widget.onUnit(v);
+            },
+          ),
+          stacked: stacked,
+        ),
+        _section(
+          'Location',
+          Row(
+            children: [
+              Flexible(
+                child: Text(_place ?? 'Automatic', style: text.titleSmall),
               ),
-              stacked: stacked,
-            ),
-            _section(
-              'Weather unit',
-              _choice(
-                const [
-                  (WeatherUnit.celsius, 'Celsius'),
-                  (WeatherUnit.fahrenheit, 'Fahrenheit'),
-                  (WeatherUnit.kelvin, 'Kelvin'),
-                ],
-                _unit,
-                (v) {
-                  setState(() => _unit = v);
-                  widget.onUnit(v);
-                },
-              ),
-              stacked: stacked,
-            ),
-            _section(
-              'Location',
-              Row(
-                children: [
-                  Flexible(
-                    child: Text(_place ?? 'Automatic', style: text.titleSmall),
+              const SizedBox(width: 18),
+              JuneTextButton(label: 'Change', onTap: _changePlace),
+            ],
+          ),
+          stacked: stacked,
+        ),
+        _section(
+          'khal',
+          Align(
+            alignment: Alignment.centerLeft,
+            child: _khal
+                ? Text('Connected', style: text.titleSmall)
+                : JuneBoilButton(
+                    label: _connecting ? 'Connecting' : 'Connect',
+                    glyph: JuneGlyph.link,
+                    onTap: _connecting ? null : _connect,
                   ),
-                  const SizedBox(width: 18),
-                  JuneTextButton(label: 'Change', onTap: _changePlace),
-                ],
-              ),
-              stacked: stacked,
-            ),
-            _section(
-              'khal',
-              Align(
-                alignment: Alignment.centerLeft,
-                child: _khal
-                    ? Text('Connected', style: text.titleSmall)
-                    : JuneBoilButton(
-                        label: _connecting ? 'Connecting' : 'Connect',
-                        glyph: JuneGlyph.link,
-                        onTap: _connecting ? null : _connect,
-                      ),
-              ),
-              stacked: stacked,
-            ),
-            _section('Imports', _importList(), stacked: stacked),
-            _section(
-              'Plates',
-              Padding(
-                // Room for the ring round the first picture.
-                padding: const EdgeInsets.symmetric(horizontal: 8),
-                child: JunePlatePicker(
-                  store: widget.plates,
-                  assignments: widget.assignments,
-                  month: widget.month,
-                  onChanged: widget.onPlates,
-                ),
-              ),
-              stacked: true,
-            ),
-          ],
-        );
-      },
+          ),
+          stacked: stacked,
+        ),
+        _section('Imports', _importList(), stacked: stacked),
+      ],
     );
 
-    return Column(
-      mainAxisSize: MainAxisSize.min,
+    final plates = Container(
+      padding: const EdgeInsets.only(top: 14),
+      decoration: BoxDecoration(
+        border: Border(top: BorderSide(color: juneOf(context).rule)),
+      ),
+      child: JunePlatePicker(
+        store: widget.plates,
+        assignments: widget.assignments,
+        month: widget.month,
+        onChanged: widget.onPlates,
+      ),
+    );
+
+    final page = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Row(
@@ -277,9 +271,41 @@ class _JuneSettingsPanelState extends State<JuneSettingsPanel> {
             ),
           ],
         ),
-        const SizedBox(height: 16),
-        Flexible(child: SingleChildScrollView(child: sections)),
+        const SizedBox(height: 14),
+        Expanded(
+          child: LayoutBuilder(
+            builder: (context, box) => SingleChildScrollView(
+              child: box.maxWidth >= 880
+                  ? Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Expanded(child: sections(stacked: true)),
+                        const SizedBox(width: 40),
+                        SizedBox(width: junePickerWidth, child: plates),
+                      ],
+                    )
+                  : Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        sections(stacked: box.maxWidth < 460),
+                        plates,
+                      ],
+                    ),
+            ),
+          ),
+        ),
       ],
+    );
+
+    return Align(
+      alignment: Alignment.topCenter,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 1100),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(40, 28, 40, 20),
+          child: page,
+        ),
+      ),
     );
   }
 }
