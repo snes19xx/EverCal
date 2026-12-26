@@ -1,6 +1,6 @@
 name: ever_cal
 description: A June calendar for Linux desktops.
-version: 1.0.0+1
+version: 4.0.0+1
 
 environment:
   sdk: ">=3.8.0 <4.0.0"
