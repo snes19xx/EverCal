@@ -63,12 +63,14 @@ class JuneDayColumn extends StatelessWidget {
         Text(
           _weekdayNames[date.weekday - 1],
           style: theme.textTheme.headlineSmall,
+          strutStyle: juneStrut(theme.textTheme.headlineSmall!),
         ),
         Text(
           '${date.day}',
           style: theme.textTheme.displayLarge!.copyWith(
             fontFeatures: juneTabular,
           ),
+          strutStyle: juneStrut(theme.textTheme.displayLarge!),
         ),
         if (day != null) ...[
           const SizedBox(height: 8),

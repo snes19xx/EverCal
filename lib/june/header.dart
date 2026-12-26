@@ -115,7 +115,11 @@ class JuneTitle extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.baseline,
         textBaseline: TextBaseline.alphabetic,
         children: [
-          Text(fmtMonth.format(month), style: theme.textTheme.displayMedium),
+          Text(
+            fmtMonth.format(month),
+            style: theme.textTheme.displayMedium,
+            strutStyle: juneStrut(theme.textTheme.displayMedium!),
+          ),
           const SizedBox(width: 12),
           Text(
             fmtYear.format(month),

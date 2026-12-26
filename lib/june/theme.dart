@@ -22,13 +22,15 @@ class JuneTheme extends ThemeExtension<JuneTheme> {
 }
 
 ThemeData juneTheme(Brightness brightness) {
-  final c = brightness == Brightness.dark ? JuneColors.dark : JuneColors.light;
+  final dark = brightness == Brightness.dark;
+  final c = dark ? JuneColors.dark : JuneColors.light;
 
   // Serif is for names and titles only; labels, numbers, controls and
   // running interface text are sans, as June's interface register asks.
   // Headings stay regular weight: size and space carry rank.
+  // New Computer Modern's hairlines fade on slate, so night has a sturdier one.
   TextStyle serif(double size, Color color, {double height = 1.2}) => TextStyle(
-    fontFamily: JuneFonts.serif,
+    fontFamily: dark ? JuneFonts.serifNight : JuneFonts.serif,
     fontSize: size,
     fontWeight: FontWeight.w400,
     height: height,
@@ -38,6 +40,8 @@ ThemeData juneTheme(Brightness brightness) {
     fontFamily: JuneFonts.sans,
     fontSize: size,
     fontWeight: FontWeight.w400,
+    // Figtree's file opens at its lightest weight.
+    fontVariations: const [FontVariation('wght', 400)],
     height: height,
     color: color,
   );
@@ -50,14 +54,14 @@ ThemeData juneTheme(Brightness brightness) {
     headlineMedium: serif(27, c.ink, height: 1.15),
     headlineSmall: serif(24, c.ink),
     titleLarge: serif(20, c.ink),
-    titleMedium: sans(16, c.ink),
-    titleSmall: sans(14, c.ink),
-    bodyLarge: sans(16, c.body, height: 1.5),
-    bodyMedium: sans(14, c.body),
-    bodySmall: sans(13, c.muted),
-    labelLarge: sans(14, c.ink),
-    labelMedium: sans(13, c.muted),
-    labelSmall: sans(12, c.muted),
+    titleMedium: sans(15.5, c.ink),
+    titleSmall: sans(13.5, c.ink),
+    bodyLarge: sans(15.5, c.body, height: 1.5),
+    bodyMedium: sans(13.5, c.body),
+    bodySmall: sans(12.5, c.muted),
+    labelLarge: sans(13.5, c.ink),
+    labelMedium: sans(12.5, c.muted),
+    labelSmall: sans(11.5, c.muted),
   );
 
   final scheme = ColorScheme(
@@ -91,6 +95,15 @@ ThemeData juneTheme(Brightness brightness) {
     extensions: [JuneTheme(c)],
   );
 }
+
+// Both title faces sit on New Computer Modern's baseline, so titles don't
+// jump between day and night.
+StrutStyle juneStrut(TextStyle s) => StrutStyle(
+  fontFamily: JuneFonts.serif,
+  fontSize: s.fontSize,
+  height: s.height,
+  forceStrutHeight: true,
+);
 
 JuneColors juneOf(BuildContext context) =>
     Theme.of(context).extension<JuneTheme>()!.c;

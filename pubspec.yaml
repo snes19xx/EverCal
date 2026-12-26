@@ -31,11 +31,12 @@ flutter:
           style: italic
         - asset: assets/fonts/cmunbx.otf
           weight: 700
-    - family: CMUSans
+    - family: Newsreader
       fonts:
-        - asset: assets/fonts/cmunss.otf
-        - asset: assets/fonts/cmunsx.otf
-          weight: 700
+        - asset: assets/fonts/Newsreader-Regular.ttf
+    - family: Figtree
+      fonts:
+        - asset: assets/fonts/Figtree.ttf
     - family: Lora
       fonts:
         - asset: assets/fonts/Lora-Italic.ttf

@@ -90,7 +90,8 @@ class JuneColors {
 
 class JuneFonts {
   static const serif = 'NewCM';
-  static const sans = 'CMUSans';
+  static const serifNight = 'Newsreader';
+  static const sans = 'Figtree';
   static const italic = 'Lora';
   static const mono = 'CMUTypewriter';
   static const math = 'LMMath';

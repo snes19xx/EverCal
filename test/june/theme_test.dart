@@ -49,6 +49,15 @@ void main() {
         JuneColors.dark.paper);
   });
 
+  test('titles are New Computer Modern by day, Newsreader by night', () {
+    final day = juneTheme(Brightness.light).textTheme;
+    final night = juneTheme(Brightness.dark).textTheme;
+    expect(day.displayMedium!.fontFamily, 'NewCM');
+    expect(night.displayMedium!.fontFamily, 'Newsreader');
+    expect(day.bodyMedium!.fontFamily, 'Figtree');
+    expect(night.bodyMedium!.fontFamily, 'Figtree');
+  });
+
   test('interface text defaults to sans, names and titles to serif', () {
     final t = juneTheme(Brightness.light).textTheme;
     expect(t.bodyMedium!.fontFamily, JuneFonts.sans);
