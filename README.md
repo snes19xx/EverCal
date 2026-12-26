@@ -8,8 +8,8 @@ I made this because I wanted a calendar that looked good on my desktop and didn'
 
 | | |
 |:-:|:-:|
-| ![August, month view in light mode](screenshots/august.png) | ![December, month view in dark mode](screenshots/december.png) |
-| ![August, week view](screenshots/august_week.png) | ![Adding an event in December](screenshots/december_event.png) |
+| ![August, month view in light mode](screenshots/august.png) | ![June, month view in dark mode](screenshots/june.png) |
+| ![August, week view](screenshots/august_week.png) | ![Adding an event in June](screenshots/june_event.png) |
 
 ## What it does
 
