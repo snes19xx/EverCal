@@ -67,7 +67,7 @@ class _JuneTouchState extends State<JuneTouch> {
             onTapCancel: on ? () => setState(() => _down = false) : null,
             child: CustomPaint(
               foregroundPainter: _focus
-                  ? _FocusRing(juneOf(context).accent)
+                  ? JuneRing(juneOf(context).accent)
                   : null,
               child: widget.builder(context, (
                 hover: on && _hover,
@@ -82,9 +82,10 @@ class _JuneTouchState extends State<JuneTouch> {
   }
 }
 
-class _FocusRing extends CustomPainter {
+// The accent ring set 4 px out: keyboard focus, or the chosen picture.
+class JuneRing extends CustomPainter {
   final Color color;
-  const _FocusRing(this.color);
+  const JuneRing(this.color);
 
   @override
   void paint(Canvas canvas, Size size) => canvas.drawRRect(
@@ -99,7 +100,7 @@ class _FocusRing extends CustomPainter {
   );
 
   @override
-  bool shouldRepaint(_FocusRing old) => old.color != color;
+  bool shouldRepaint(JuneRing old) => old.color != color;
 }
 
 // Muted text, accent underline only when active. With a glyph it draws the
@@ -477,12 +478,16 @@ class JunePress extends StatelessWidget {
   final Widget child;
   final VoidCallback? onTap;
   final double lift;
+  final String? semanticLabel;
+  final bool? selected;
 
   const JunePress({
     super.key,
     required this.child,
     required this.onTap,
     this.lift = 3,
+    this.semanticLabel,
+    this.selected,
   });
 
   @override
@@ -490,6 +495,8 @@ class JunePress extends StatelessWidget {
     final still = MediaQuery.disableAnimationsOf(context);
     return JuneTouch(
       onTap: onTap,
+      semanticLabel: semanticLabel,
+      selected: selected,
       builder: (context, s) => TweenAnimationBuilder<double>(
         tween: Tween(end: still ? 0 : (s.down ? 1 : (s.hover ? -lift : 0))),
         duration: still ? Duration.zero : const Duration(milliseconds: 280),

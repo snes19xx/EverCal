@@ -15,10 +15,12 @@ import 'package:intl/intl.dart'; // For LineSplitter
 import 'models.dart';
 import 'services/ics.dart';
 import 'services/khal.dart';
+import 'june/add_panel.dart';
 import 'june/event_dialog.dart';
 import 'june/home_layout.dart';
 import 'june/location_dialog.dart';
 import 'june/overlays.dart';
+import 'june/settings_panel.dart';
 import 'services/plates.dart';
 import 'services/storage.dart';
 import 'services/weather.dart';
@@ -26,16 +28,14 @@ import 'utils.dart';
 
 class CalendarHome extends StatefulWidget {
   final Storage storage;
-  final VoidCallback onThemeToggle;
-  final bool isDarkMode;
-  final IconData currentIcon;
+  final AppThemeSetting scheme;
+  final ValueChanged<AppThemeSetting> onScheme;
 
   const CalendarHome({
     super.key,
     required this.storage,
-    required this.onThemeToggle,
-    required this.isDarkMode,
-    required this.currentIcon,
+    required this.scheme,
+    required this.onScheme,
   });
 
   @override
@@ -188,6 +188,7 @@ class _CalendarHomeState extends State<CalendarHome> {
     if (result['useAuto'] == true) {
       settings['weather_lat'] = null;
       settings['weather_lon'] = null;
+      settings['weather_place'] = null;
       needsRefresh = true;
       _say('Using automatic location');
     }
@@ -204,6 +205,7 @@ class _CalendarHomeState extends State<CalendarHome> {
             final loc = data['results'][0];
             settings['weather_lat'] = loc['latitude'];
             settings['weather_lon'] = loc['longitude'];
+            settings['weather_place'] = loc['name'];
             needsRefresh = true;
             _say('Location set to ${loc['name']}');
           } else {
@@ -327,7 +329,7 @@ class _CalendarHomeState extends State<CalendarHome> {
     }
   }
 
-  Future<void> _connectToKhal() async {
+  Future<bool> _connectToKhal() async {
     setState(() {
       _isLoading = true;
       _errorMessage = null;
@@ -340,7 +342,7 @@ class _CalendarHomeState extends State<CalendarHome> {
         });
         _say("You don't have khal or you haven't set it up.");
       }
-      return;
+      return false;
     }
     _khalEnabledByUser = true;
     await widget.storage.updateSettings({'khalEnabled': true});
@@ -357,10 +359,11 @@ class _CalendarHomeState extends State<CalendarHome> {
       });
       _say('Khal connected');
     }
+    return true;
   }
 
-  Future<void> _refreshKhalConnectionState() async {
-    if (!_khalEnabledByUser) return;
+  Future<bool> _refreshKhalConnectionState() async {
+    if (!_khalEnabledByUser) return false;
     final ok = await _khal.verify();
     if (!ok) {
       _khalEnabledByUser = false;
@@ -370,197 +373,93 @@ class _CalendarHomeState extends State<CalendarHome> {
       final merged = mergeEventMaps(_manualEvents, _importedEvents);
       if (mounted) setState(() => _events = merged);
     }
+    return ok;
   }
 
   void _say(String text) {
     if (mounted) showJuneToast(context, text);
   }
 
-  // Add / Import Menu
+  Future<void> _showAddPanel() async {
+    switch (await showAddPanel(context)) {
+      case AddChoice.event:
+        if (mounted) await _showAddEventDialog();
+      case AddChoice.importFile:
+        await _importICS();
+      case null:
+    }
+  }
 
-  Future<void> _showAddMenu() async {
-    await _refreshKhalConnectionState();
+  Future<void> _showSettings() async {
+    final imports = await _importNames();
+    final place = await _placeName();
     if (!mounted) return;
-
-    showModalBottomSheet(
-      context: context,
-      showDragHandle: true,
-      builder: (context) {
-        // The theme inside the builder so it updates live
-        final theme = Theme.of(context);
-
-        return Container(
-          padding: const EdgeInsets.only(bottom: 32),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              // Theme Switch Tile
-              ListTile(
-                leading: Icon(
-                  widget.currentIcon,
-                  color: theme.colorScheme.onSurfaceVariant,
-                ),
-                title: const Text('Switch Theme'),
-                onTap: () {
-                  widget.onThemeToggle();
-                },
-              ),
-              const Divider(), //divider
-              // Event Tile
-              ListTile(
-                leading: Icon(
-                  Icons.edit_calendar,
-                  color: theme.colorScheme.primary,
-                ),
-                title: const Text('Add Event Manually'),
-                onTap: () {
-                  Navigator.pop(context);
-                  _showAddEventDialog();
-                },
-              ),
-
-              // Import Tile
-              ListTile(
-                leading: Icon(
-                  Icons.file_upload_outlined,
-                  color: theme.colorScheme.secondary,
-                ),
-                title: const Text('Import ICS File'),
-                onTap: () {
-                  Navigator.pop(context);
-                  Future.microtask(_importICS);
-                },
-              ),
-
-              // View Imports Tile
-              ListTile(
-                leading: Icon(
-                  Icons.folder_open,
-                  color: theme.colorScheme.tertiary,
-                ),
-                title: const Text('View Imports'),
-                onTap: () {
-                  Navigator.pop(context);
-                  _viewImports();
-                },
-              ),
-
-              // Khal Tile
-              ListTile(
-                leading: Icon(
-                  Icons.link,
-                  color: _khalConnected
-                      ? theme.colorScheme.onSurfaceVariant
-                      : theme.colorScheme.primary,
-                ),
-                title: Text(
-                  _khalConnected ? 'Khal connected' : 'Connect to Khal',
-                ),
-                enabled: !_khalConnected,
-                onTap: _khalConnected
-                    ? null
-                    : () {
-                        Navigator.pop(context);
-                        _connectToKhal();
-                      },
-              ),
-            ],
-          ),
-        );
-      },
+    await showJuneOverlay<void>(
+      context,
+      maxWidth: 660,
+      builder: (_) => JuneSettingsPanel(
+        scheme: widget.scheme,
+        onScheme: widget.onScheme,
+        unit: _weatherUnit,
+        onUnit: _setUnit,
+        place: place,
+        onChangePlace: () async {
+          await _showLocationSearch();
+          return (place: await _placeName(), unit: _weatherUnit);
+        },
+        khalConnected: _khalConnected,
+        checkKhal: _refreshKhalConnectionState,
+        connectKhal: _connectToKhal,
+        imports: imports,
+        onDeleteImport: _deleteImport,
+        plates: _plates,
+        assignments: _plateAssignments ?? const {},
+        month: _focusedMonth.month,
+        onPlates: _setPlates,
+      ),
     );
   }
 
-  Future<void> _viewImports() async {
+  Future<String?> _placeName() async {
+    final settings = await widget.storage.readSettings();
+    if (settings['weather_lat'] is! num) return null;
+    final name = settings['weather_place'];
+    return name is String ? name : 'Saved place';
+  }
+
+  void _setUnit(WeatherUnit unit) {
+    setState(() => _weatherUnit = unit);
+    widget.storage.updateSettings({'weather_unit': unit.name});
+  }
+
+  Future<void> _setPlates(Map<String, dynamic> assignments) async {
+    await widget.storage.updateSettings({'plates': assignments});
+    await _loadPlates();
+  }
+
+  // Newest first.
+  Future<List<String>> _importNames() async {
     await widget.storage.ensureDirs();
-    final theme = Theme.of(context);
     final files = await widget.storage.importsDir
-        .list(recursive: false, followLinks: false)
+        .list(followLinks: false)
+        .where((e) => e is File && e.path.toLowerCase().endsWith('.json'))
         .toList();
     files.sort(
       (a, b) => b.statSync().modified.compareTo(a.statSync().modified),
     );
-    final onlyJson = files
-        .where((e) => e is File && e.path.toLowerCase().endsWith('.json'))
-        .toList();
+    return [for (final f in files) _basename(f.path)];
+  }
 
-    if (!mounted) return;
-    showModalBottomSheet(
-      context: context,
-      backgroundColor: theme.colorScheme.surface,
-      showDragHandle: true,
-      builder: (context) => Container(
-        padding: const EdgeInsets.only(bottom: 24),
-        child: onlyJson.isEmpty
-            ? Padding(
-                padding: const EdgeInsets.all(24),
-                child: Center(
-                  child: Text(
-                    'No Imports',
-                    style: TextStyle(
-                      color: theme.colorScheme.onSurfaceVariant.withOpacity(
-                        0.7,
-                      ),
-                    ),
-                  ),
-                ),
-              )
-            : ListView.builder(
-                shrinkWrap: true,
-                itemCount: onlyJson.length,
-                itemBuilder: (context, index) {
-                  final ent = onlyJson[index] as File;
-                  final name = _basename(ent.path);
-                  return ListTile(
-                    leading: Icon(
-                      Icons.description_outlined,
-                      color: theme.colorScheme.onSurfaceVariant,
-                    ),
-                    title: Text(
-                      name,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                    trailing: IconButton(
-                      icon: Icon(Icons.close, color: theme.colorScheme.error),
-                      onPressed: () async {
-                        final confirm = await showDialog<bool>(
-                          context: context,
-                          builder: (context) => AlertDialog(
-                            title: const Text('Delete import?'),
-                            content: Text(
-                              'This will remove events from:\n$name',
-                            ),
-                            actions: [
-                              TextButton(
-                                onPressed: () => Navigator.pop(context, false),
-                                child: const Text('Cancel'),
-                              ),
-                              FilledButton(
-                                onPressed: () => Navigator.pop(context, true),
-                                child: const Text('Delete'),
-                              ),
-                            ],
-                          ),
-                        );
-                        if (confirm == true) {
-                          try {
-                            await ent.delete();
-                            _say('Import deleted');
-                            if (Navigator.canPop(context))
-                              Navigator.pop(context);
-                            await _loadEvents();
-                          } catch (e) {
-                            _say('Failed: $e');
-                          }
-                        }
-                      },
-                    ),
-                  );
-                },
-              ),
-      ),
-    );
+  Future<bool> _deleteImport(String name) async {
+    try {
+      await File(_joinPath([widget.storage.importsDir.path, name])).delete();
+    } catch (e) {
+      _say('Failed: $e');
+      return false;
+    }
+    _say('Import deleted');
+    await _loadEvents();
+    return true;
   }
 
   Future<void> _showAddEventDialog() async {
@@ -879,8 +778,8 @@ class _CalendarHomeState extends State<CalendarHome> {
       onNext: () => _step(1),
       onToggleMode: _toggleViewMode,
       onToggleDay: () => _setDayColumn(!_dayColumnOpen),
-      onAdd: _showAddMenu,
-      onSettings: _showAddMenu,
+      onAdd: _showAddPanel,
+      onSettings: _showSettings,
       onDelete: (e) => _deleteEvent(_selectedDate, e),
     );
   }

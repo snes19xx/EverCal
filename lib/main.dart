@@ -47,7 +47,7 @@ class _MyCalendarAppState extends State<MyCalendarApp> {
     _stopWatchingTheme();
     super.dispose();
   }
-// ------------------------------------------------------------------------------------------------------------------------------------
+
   // Theme states are persistent
   Future<void> _initThemeOnBoot() async {
     
@@ -78,28 +78,19 @@ class _MyCalendarAppState extends State<MyCalendarApp> {
     }
   }
 
-  // Cycle theme: Dark - Light - Auto - Dark
-  Future<void> _cycleTheme() async {
-    final settings = <String, dynamic>{};
-
-    setState(() {
-      if (_themeSetting == AppThemeSetting.dark) {
-        _themeSetting = AppThemeSetting.light;
-        _updateManualTheme(ThemeMode.light);
-        settings['theme_mode'] = 'light';
-      } else if (_themeSetting == AppThemeSetting.light) {
-        _themeSetting = AppThemeSetting.auto;
-        _startWatchingTheme();
-        settings['theme_mode'] = 'auto';
-      } else {
-        _themeSetting = AppThemeSetting.dark;
+  Future<void> _setScheme(AppThemeSetting scheme) async {
+    setState(() => _themeSetting = scheme);
+    switch (scheme) {
+      case AppThemeSetting.dark:
         _updateManualTheme(ThemeMode.dark);
-        settings['theme_mode'] = 'dark';
-      }
-    });
-
-    await _storage.updateSettings(settings);
+      case AppThemeSetting.light:
+        _updateManualTheme(ThemeMode.light);
+      case AppThemeSetting.auto:
+        _startWatchingTheme();
+    }
+    await _storage.updateSettings({'theme_mode': scheme.name});
   }
+
 // Manual theme Mode
   void _updateManualTheme(ThemeMode mode) {
     _stopWatchingTheme();
@@ -159,19 +150,6 @@ class _MyCalendarAppState extends State<MyCalendarApp> {
       setState(() => _effectiveThemeMode = ThemeMode.dark);
     }
   }
-  
-// ------------------------------------------------------------------------------------------------------------------------------------
- // HELPER: Get Icon based on setting
-  IconData get _currentThemeIcon {
-    switch (_themeSetting) {
-      case AppThemeSetting.dark:
-        return Icons.dark_mode_rounded;
-      case AppThemeSetting.light:
-        return Icons.light_mode_rounded;
-      case AppThemeSetting.auto:
-        return Icons.brightness_auto_rounded;
-    }
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -185,9 +163,8 @@ class _MyCalendarAppState extends State<MyCalendarApp> {
       themeMode: _effectiveThemeMode, // Mode from above
       home: CalendarHome(
         storage: _storage,
-        onThemeToggle: _cycleTheme,
-        isDarkMode: _effectiveThemeMode == ThemeMode.dark,
-        currentIcon: _currentThemeIcon,
+        scheme: _themeSetting,
+        onScheme: _setScheme,
       ),
     );
   }
