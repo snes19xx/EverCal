@@ -36,14 +36,41 @@ class Storage {
     return {};
   }
 
+  Future<void> _last = Future.value();
+
+  // One write at a time, or two callers could each drop the other's change.
+  Future<void> _queue(Future<void> Function() job) =>
+      _last = _last.then((_) => job());
+
+  // Rename swaps the whole file at once, so nobody reads half of it.
+  Future<void> _replace(File file, String text) async {
+    await file.parent.create(recursive: true);
+    final tmp = File('${file.path}.tmp');
+    await tmp.writeAsString(text, flush: true);
+    await tmp.rename(file.path);
+  }
+
   // I always merge into what is on disk, so no caller can drop keys it
   // doesn't know about. A null value removes the key.
-  Future<void> updateSettings(Map<String, dynamic> changes) async {
-    final settings = await readSettings();
-    changes.forEach((k, v) => v == null ? settings.remove(k) : settings[k] = v);
+  Future<void> updateSettings(Map<String, dynamic> changes) => _queue(() async {
     try {
-      if (!await baseDir.exists()) await baseDir.create(recursive: true);
-      await settingsFile.writeAsString(json.encode(settings));
+      final settings = await readSettings();
+      if (settings.isEmpty && await settingsFile.exists()) {
+        final old = await settingsFile.readAsString();
+        if (old.trim() != '{}') {
+          await File('${settingsFile.path}.bad').writeAsString(old);
+        }
+      }
+      changes.forEach(
+        (k, v) => v == null ? settings.remove(k) : settings[k] = v,
+      );
+      await _replace(settingsFile, json.encode(settings));
     } catch (_) {}
-  }
+  });
+
+  Future<void> writeManual(String ics) => _queue(() async {
+    try {
+      await _replace(manualFile, ics);
+    } catch (_) {}
+  });
 }

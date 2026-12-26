@@ -3,6 +3,7 @@
 /// ICS parsing, recurrence expansion and serialisation. Pure functions, no I/O.
 
 import 'dart:convert';
+import 'dart:math';
 
 import '../models.dart';
 import '../utils.dart';
@@ -69,6 +70,18 @@ Map<DateTime, List<CalendarEvent>> mergeEventMaps(
   return out;
 }
 
+
+// RFC 5545 text: backslash, newline, comma and semicolon are escaped.
+String escapeText(String s) => s
+    .replaceAll('\\', '\\\\')
+    .replaceAll(RegExp(r'\r\n?|\n'), '\\n')
+    .replaceAll(',', '\\,')
+    .replaceAll(';', '\\;');
+
+String unescapeText(String s) => s.replaceAllMapped(
+  RegExp(r'\\(.)'),
+  (m) => m[1] == 'n' || m[1] == 'N' ? '\n' : m[1]!,
+);
 
 // ICS Parsing
 
@@ -167,8 +180,11 @@ Map<DateTime, List<CalendarEvent>> parseIcs(
           isHidden: isMasterExcluded, // MARK HIDDEN IF EXCLUDED
         );
 
-        if (!baseEvent.startTime.isBefore(localMin) &&
-            !baseEvent.startTime.isAfter(localMax)) {
+        // The manual file is rewritten from memory, so nothing in it may be
+        // skipped, however old.
+        if (source == EventSource.manual ||
+            !baseEvent.startTime.isBefore(localMin) &&
+                !baseEvent.startTime.isAfter(localMax)) {
           addEventToMap(events, currentStart!, baseEvent);
         }
 
@@ -185,18 +201,15 @@ Map<DateTime, List<CalendarEvent>> parseIcs(
         final value = line.substring(colonIndex + 1);
 
         if (keyPart.startsWith('SUMMARY'))
-          currentSummary = value;
+          currentSummary = unescapeText(value);
         else if (keyPart.startsWith('DTSTART'))
           currentStart = parseStrictDate(value);
         else if (keyPart.startsWith('DTEND'))
           currentEnd = parseStrictDate(value);
         else if (keyPart.startsWith('LOCATION'))
-          currentLocation = value;
+          currentLocation = unescapeText(value);
         else if (keyPart.startsWith('DESCRIPTION')) {
-          currentDescription = value
-              .replaceAll('\\n', '\n')
-              .replaceAll('\\,', ',')
-              .replaceAll('\\;', ';');
+          currentDescription = unescapeText(value);
         } else if (keyPart.startsWith('UID')) {
           currentUid = value;
         } else if (keyPart.startsWith('RRULE')) {
@@ -290,7 +303,7 @@ void generateRecurrences(
   }
 
   final freq = (map['FREQ'] ?? '').toUpperCase();
-  final interval = int.tryParse(map['INTERVAL'] ?? '1') ?? 1;
+  final interval = max(1, int.tryParse(map['INTERVAL'] ?? '1') ?? 1);
   final countLimit = int.tryParse(map['COUNT'] ?? '');
   DateTime? until;
   if (map.containsKey('UNTIL')) {
@@ -302,17 +315,24 @@ void generateRecurrences(
       map.containsKey('BYDAY') ? map['BYDAY']!.split(',') : [];
 
   // Cap instances hard limit
-  const int maxInstances = 500;
+  const int maxInstances = 4000;
 
   // Setup Cursor
   DateTime cursor = original.startTime;
-  final Duration duration = original.endTime.difference(original.startTime);
+  final first = original.startTime;
+  // Wall clock dates, so a clock change can't move a repeat by an hour.
+  DateTime at(int year, int month, int day) =>
+      DateTime(year, month, day, first.hour, first.minute);
+  DateTime wall(DateTime t) =>
+      DateTime.utc(t.year, t.month, t.day, t.hour, t.minute);
+  final minutes = wall(original.endTime).difference(wall(first)).inMinutes;
 
   int generatedCount = 0;
+  int shown = 0;
   int safetyLoop = 0;
 
   // **Need to improve**
-  while (generatedCount < maxInstances && safetyLoop < 1000) {
+  while (shown < maxInstances && safetyLoop < 20000) {
     safetyLoop++;
 
     // Stop if cursor goes beyond max limits
@@ -325,17 +345,11 @@ void generateRecurrences(
       // Find the Monday of this week, then add offsets
       final int currentWeekday = cursor.weekday;
       final DateTime monday =
-          cursor.subtract(Duration(days: currentWeekday - 1));
+          at(cursor.year, cursor.month, cursor.day - currentWeekday + 1);
 
       for (final part in byDayParts) {
         final wdIndex = weekdayIndex(part);
-        DateTime candidate = monday.add(Duration(days: wdIndex - 1));
-
-        // Restore Time
-        candidate = DateTime(candidate.year, candidate.month, candidate.day,
-            original.startTime.hour, original.startTime.minute);
-
-        candidates.add(candidate);
+        candidates.add(at(monday.year, monday.month, monday.day + wdIndex - 1));
       }
     } else if (freq == 'MONTHLY' && byDayParts.isNotEmpty) {
       // Expand Nth Weekday (e.g. 1FR, -1MO)
@@ -355,7 +369,7 @@ void generateRecurrences(
                 original.startTime.hour, original.startTime.minute);
             while (d.month == cursor.month) {
               if (d.weekday == targetWd) monthDays.add(d);
-              d = d.add(const Duration(days: 1));
+              d = at(d.year, d.month, d.day + 1);
             }
 
             if (pos > 0) {
@@ -370,7 +384,7 @@ void generateRecurrences(
                 original.startTime.hour, original.startTime.minute);
             while (d.month == cursor.month) {
               if (d.weekday == targetWd) candidates.add(d);
-              d = d.add(const Duration(days: 1));
+              d = at(d.year, d.month, d.day + 1);
             }
           }
         }
@@ -401,6 +415,7 @@ void generateRecurrences(
         // Skip if it's the exact original instance
         if (start.isAtSameMomentAs(original.startTime)) continue;
 
+        shown++;
         addEventToMap(
           events,
           start,
@@ -408,7 +423,8 @@ void generateRecurrences(
             id: '${original.id}_r$generatedCount',
             title: original.title,
             startTime: start,
-            endTime: start.add(duration),
+            endTime: DateTime(start.year, start.month, start.day, start.hour,
+                start.minute + minutes),
             location: original.location,
             description: original.description,
             source: original.source,
@@ -422,21 +438,19 @@ void generateRecurrences(
 
     // Advance Cursor
     if (freq == 'DAILY') {
-      cursor = cursor.add(Duration(days: interval));
+      cursor = at(cursor.year, cursor.month, cursor.day + interval);
     } else if (freq == 'WEEKLY') {
-      cursor = cursor.add(Duration(days: 7 * interval));
+      cursor = at(cursor.year, cursor.month, cursor.day + 7 * interval);
     } else if (freq == 'MONTHLY') {
       int newMonth = cursor.month + interval;
       int newYear = cursor.year + ((newMonth - 1) ~/ 12);
       newMonth = ((newMonth - 1) % 12) + 1;
-      int newDay = cursor.day;
+      int newDay = first.day;
       final daysInNewMonth = DateTime(newYear, newMonth + 1, 0).day;
       if (newDay > daysInNewMonth) newDay = daysInNewMonth;
-      cursor =
-          DateTime(newYear, newMonth, newDay, cursor.hour, cursor.minute);
+      cursor = at(newYear, newMonth, newDay);
     } else if (freq == 'YEARLY') {
-      cursor = DateTime(cursor.year + interval, cursor.month, cursor.day,
-          cursor.hour, cursor.minute);
+      cursor = at(cursor.year + interval, first.month, first.day);
     } else {
       break;
     }
@@ -460,12 +474,13 @@ String eventsToIcs(Map<DateTime, List<CalendarEvent>> manualEvents) {
 
       buffer.writeln('BEGIN:VEVENT');
       buffer.writeln('UID:${event.id}'); // Save stable ID
-      buffer.writeln('SUMMARY:${event.title}');
+      buffer.writeln('SUMMARY:${escapeText(event.title)}');
       buffer.writeln('DTSTART:${fmtIcsTime.format(event.startTime)}');
       buffer.writeln('DTEND:${fmtIcsTime.format(event.endTime)}');
-      if (event.location != null) buffer.writeln('LOCATION:${event.location}');
+      if (event.location != null)
+        buffer.writeln('LOCATION:${escapeText(event.location!)}');
       if (event.description != null)
-        buffer.writeln('DESCRIPTION:${event.description}');
+        buffer.writeln('DESCRIPTION:${escapeText(event.description!)}');
       if (event.rrule != null)
         buffer.writeln('RRULE:${event.rrule}'); // Save Rule
         // Exception Dates

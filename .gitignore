@@ -49,3 +49,4 @@ app.*.map.json
 /plates/
 
 /assets/plates/
+/.vscode/

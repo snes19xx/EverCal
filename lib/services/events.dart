@@ -15,7 +15,10 @@ import 'ics.dart';
 typedef EventMap = Map<DateTime, List<CalendarEvent>>;
 
 // 'man_1a2b_r3' is a repeat of 'man_1a2b'.
-String masterIdOf(String id) => id.split('_r')[0];
+// Only the end counts: a file name can hold '_r' too.
+final _repeat = RegExp(r'_r\d+$');
+bool isRepeat(String id) => _repeat.hasMatch(id);
+String masterIdOf(String id) => id.replaceFirst(_repeat, '');
 
 Future<EventMap> loadImports(Directory dir) async {
   var all = <DateTime, List<CalendarEvent>>{};
@@ -64,6 +67,7 @@ Future<void> importIcs(File source, String name, Directory importsDir) async {
   final parsedMap = parseIcs(
     content,
     source: EventSource.imported,
+    sourceId: destName,
     minViewable: minView,
     maxDate: maxView,
   );

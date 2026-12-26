@@ -392,7 +392,7 @@ class _CalendarHomeState extends State<CalendarHome> {
     bool isRecurring =
         (event.rrule != null && event.rrule!.isNotEmpty) ||
         event.isGenerated ||
-        (event.source == EventSource.imported && event.id.contains('_r'));
+        (event.source == EventSource.imported && isRepeat(event.id));
 
     String result = 'all'; // Default for non-recurring
 
@@ -429,10 +429,7 @@ class _CalendarHomeState extends State<CalendarHome> {
   }
 
   Future<void> _saveManualEventsToDisk() async {
-    await widget.storage.ensureDirs();
-    final file = widget.storage.manualFile;
-    final content = eventsToIcs(_manualEvents);
-    await file.writeAsString(content);
+    await widget.storage.writeManual(eventsToIcs(_manualEvents));
   }
 
   // ICS to JSON [IMPORT]
