@@ -1,51 +1,65 @@
 # EverCal
 
-A simple calendar application written in Flutter.
+A calendar for Linux, written in Flutter.
 
-I built this because I wanted a functional calendar that actually looked good on my Linux desktop. It is specifically designed to work seamlessly with tiling window managers like Hyprland.
+I made this because I wanted a calendar that looked good on my desktop and didn't fight with Hyprland. The current look borrows from old printed wall calendars: a picture on one side, the month on plain paper on the other.
 
-## Screenshots
+**If you want the Material 3 version, please use [this release](https://github.com/snes19xx/EverCal/releases/tag/3.0).** Its code is still on the `main` branch.
 
-<div align="center">
-<div style="display:flex; justify-content:center; gap:10px;">
-  <img src="screenshots/1.jpg" width="40%" />
-  <img src="screenshots/2.jpg" width="40%" />
-</div>
-</div>
+| | |
+|:-:|:-:|
+| ![August, month view in light mode](screenshots/august.png) | ![December, month view in dark mode](screenshots/december.png) |
+| ![August, week view](screenshots/august_week.png) | ![Adding an event in December](screenshots/december_event.png) |
 
-## Features
+## What it does
 
-- **Clean UI:** Minimalist design with Material 3/Expressive UI guidelines
-- **Manual Events:** Create events directly inside EverCal.
-- **ICS Import:** Import `.ics` calendars from Google Calendar, Outlook, or anywhere else.
-- **Khal / vdir Support (Optional):** Read events from your local vdir calendars via `khal`
-- **Theme Support:** Built-in Light and Dark modes. Also supports a global theme state and updates instantly when your system/theme changes.
-- **WM + DE Friendly:**
-  - **WM mode:** no titlebar/client decorations (border handled by the compositor).
-  - **DE mode:** proper titlebar included for environments like KDE/GNOME.
+- Month and week views. Weeks start on Monday.
+- A day column with the weather and that day's events. You can close it when you want the space, and clicking a day brings it back.
+- Add events yourself, repeating ones included.
+- Import `.ics` files from Google Calendar, Outlook and so on.
+- Read your local vdir calendars if you use `khal`. Those are read-only here, so edit them in khal.
+- Light and dark. Auto follows `~/.cache/quickshell/theme_mode`, which should contain `light` or `dark`, and switches as soon as the file changes.
+- Works with or without a titlebar, so it fits tiling window managers as well as KDE and GNOME.
 
-## Installation
+## Plates
+
+The picture beside the month is called a plate. None come with the app, so you add your own in Settings and pick one for each month. They look best at 800x1600. Anything else gets cropped to fit.
+
+If you don't add any, the calendar just uses the whole window.
+
+## Install
 
 [![AUR version](https://img.shields.io/aur/version/evercal?logo=arch-linux&style=flat-square&color=blue)](https://aur.archlinux.org/packages/evercal)
 
-### Arch Linux (AUR)
-
-EverCal is now available to install directly from the [AUR](https://aur.archlinux.org/packages/evercal):
+On Arch, from the [AUR](https://aur.archlinux.org/packages/evercal):
 
 ```bash
 yay -S evercal
 ```
 
-### Manual Installation
-
-1.  Download `installer.tar.gz` from the [Releases](https://github.com/snes19xx/EverCal/releases) page.
-2.  Extract the archive
-3.  Run the script based on your needs, `install_wm.sh` if you don't want titlebar (wm mode) or `install_b.sh` if you want titlebar (gnome/kde)
-
-eg:
+Anywhere else, download the installer from the [releases page](https://github.com/snes19xx/EverCal/releases), then:
 
 ```bash
-tar -xzvf installer.tar.gz
-cd installer
-sudo ./install_Wm.sh
+tar -xzvf EverCal_*_Installer.tar.gz
+cd EverCal_Installer
+sudo ./install_wm.sh   # no titlebar, for tiling window managers
+sudo ./install_b.sh    # with a titlebar, for KDE, GNOME etc.
 ```
+
+You only need one of the two scripts.
+
+To build it yourself you need Flutter:
+
+```bash
+flutter build linux --release
+```
+
+## Your files
+
+Everything is in `~/Documents/EverCal`: events you add, imports, plates and settings. Back up that folder and you have it all.
+
+The weather comes from [Open-Meteo](https://open-meteo.com). Unless you set a city, your location is guessed from your IP address with ip-api.com.
+
+## License
+
+MIT. The fonts have their own licenses, listed in [assets/fonts/LICENSES.md](assets/fonts/LICENSES.md).
