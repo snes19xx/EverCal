@@ -8,10 +8,7 @@ The redesign is based on June, my custom design language. June is inspired by ou
 
 **If you want the Material 3 version, please use [this release](https://github.com/snes19xx/EverCal/releases/tag/3.0).** Its code is under the [3.0 tag](https://github.com/snes19xx/EverCal/tree/3.0).
 
-| | |
-|:-:|:-:|
-| ![August, month view in light mode](screenshots/august.png) | ![June, month view in dark mode](screenshots/june.png) |
-| ![August, week view](screenshots/august_week.png) | ![Adding an event in June](screenshots/june_event.png) |
+<p align="center"><img src="screenshots/august.png" width="50%" align="top" alt="August, month view in light mode"><img src="screenshots/june.png" width="50%" align="top" alt="June, month view in dark mode"><img src="screenshots/august_week.png" width="50%" align="top" alt="August, week view"><img src="screenshots/june_event.png" width="50%" align="top" alt="Adding an event in June"></p>
 
 ## What it does
 
