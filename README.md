@@ -2,7 +2,9 @@
 
 A calendar for Linux, written in Flutter.
 
-I made this because I wanted a calendar that looked good on my desktop and didn't fight with Hyprland. The current look borrows from old printed wall calendars: a picture on one side, the month on plain paper on the other.
+I made it specifically for tiling window managers like Hyprland.
+
+The redesign is based on June, my custom design language. June is inspired by our physical and mathematical universe, and by books, cartography and geometry. The layout comes from old printed wall calendars: a picture on one side, the month on plain paper on the other.
 
 **If you want the Material 3 version, please use [this release](https://github.com/snes19xx/EverCal/releases/tag/3.0).** Its code is still on the `main` branch.
 
