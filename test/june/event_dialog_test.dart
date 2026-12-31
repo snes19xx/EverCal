@@ -1,6 +1,7 @@
 import 'package:ever_cal/june/controls.dart';
 import 'package:ever_cal/june/date_picker.dart';
 import 'package:ever_cal/june/event_dialog.dart';
+import 'package:ever_cal/june/inputs.dart';
 import 'package:ever_cal/june/location_dialog.dart';
 import 'package:ever_cal/june/theme.dart';
 import 'package:ever_cal/models.dart';
@@ -48,12 +49,15 @@ Future<Opened<T>> open<T>(
 Future<Opened<CalendarEvent>> openEvent(
   WidgetTester t, {
   Size size = const Size(1000, 650),
+  CalendarEvent? editing,
+  int hour = 14,
 }) => open(
   t,
   (c) => showEventDialog(
     c,
     initialDate: DateTime(2026, 12, 24),
-    now: DateTime(2026, 12, 24, 14, 20),
+    editing: editing,
+    now: DateTime(2026, 12, 24, hour, 20),
   ),
   size: size,
 );
@@ -101,6 +105,97 @@ void main() {
       await t.tap(find.text('Save'));
       await t.pumpAndSettle();
       expect(o.result!.rrule, 'FREQ=WEEKLY');
+    });
+
+    // At 23:00 the end is already past midnight.
+    for (final hour in [14, 23]) {
+      testWidgets('all day at $hour:00 is that one day', (t) async {
+        final o = await openEvent(t, hour: hour);
+        await t.enterText(field('Event name'), 'Holiday');
+        await t.tap(find.text('All day'));
+        await t.pump();
+        expect(find.byType(JuneTimeField), findsNothing);
+        await t.tap(find.text('Save'));
+        await t.pumpAndSettle();
+        expect(o.result!.startTime, DateTime(2026, 12, 24));
+        expect(o.result!.endTime, DateTime(2026, 12, 25));
+      });
+
+      testWidgets('all day off again at $hour:00 lasts an hour', (t) async {
+        final o = await openEvent(t, hour: hour);
+        await t.enterText(field('Event name'), 'Seminar');
+        await t.tap(find.text('All day'));
+        await t.pump();
+        await t.tap(find.text('All day'));
+        await t.pump();
+        await t.tap(find.text('Save'));
+        await t.pumpAndSettle();
+        expect(o.result!.startTime, DateTime(2026, 12, 24, hour));
+        expect(o.result!.endTime, DateTime(2026, 12, 24, hour + 1));
+      });
+    }
+
+    testWidgets('editing starts from the event', (t) async {
+      final o = await openEvent(
+        t,
+        editing: CalendarEvent(
+          id: 'man_1',
+          title: 'Seminar',
+          startTime: DateTime(2026, 12, 10, 9, 15),
+          endTime: DateTime(2026, 12, 10, 11),
+          location: 'Room 5',
+          description: 'slides',
+        ),
+      );
+      expect(find.text('Edit event'), findsOneWidget);
+      await t.enterText(field('Event name'), 'Talk');
+      await t.tap(find.text('Save'));
+      await t.pumpAndSettle();
+      final e = o.result!;
+      expect(e.title, 'Talk');
+      expect(e.startTime, DateTime(2026, 12, 10, 9, 15));
+      expect(e.endTime, DateTime(2026, 12, 10, 11));
+      expect(e.location, 'Room 5');
+      expect(e.description, 'slides');
+    });
+
+    for (final end in [DateTime(2026, 12, 10, 11, 45), DateTime(2026, 12, 11)]) {
+      testWidgets('all day on and off gives back an end at $end', (t) async {
+        final o = await openEvent(
+          t,
+          editing: CalendarEvent(
+            id: 'man_1',
+            title: 'Seminar',
+            startTime: DateTime(2026, 12, 10, 9, 30),
+            endTime: end,
+          ),
+        );
+        await t.tap(find.text('All day'));
+        await t.pump();
+        await t.tap(find.text('All day'));
+        await t.pump();
+        await t.tap(find.text('Save'));
+        await t.pumpAndSettle();
+        expect(o.result!.startTime, DateTime(2026, 12, 10, 9, 30));
+        expect(o.result!.endTime, end);
+      });
+    }
+
+    testWidgets('saving an all-day event as it was keeps its days', (t) async {
+      final o = await openEvent(
+        t,
+        editing: CalendarEvent(
+          id: 'man_1',
+          title: 'Conference',
+          startTime: DateTime(2026, 12, 3),
+          endTime: DateTime(2026, 12, 6),
+        ),
+      );
+      expect(find.text('Sat, Dec 5'), findsOneWidget);
+      await t.tap(find.text('Save'));
+      await t.pumpAndSettle();
+      expect(o.result!.startTime, DateTime(2026, 12, 3));
+      expect(o.result!.endTime, DateTime(2026, 12, 6));
     });
 
     testWidgets('end before start disables save', (t) async {

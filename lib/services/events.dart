@@ -8,6 +8,7 @@ import 'dart:io';
 
 import 'package:intl/intl.dart';
 
+import '../june/calendar_math.dart';
 import '../models.dart';
 import '../utils.dart';
 import 'ics.dart';
@@ -126,6 +127,24 @@ Future<bool> deleteImported(
   return listChanged;
 }
 
+// Imports and khal aren't ours to write, and an edit to a repeating event
+// would have to ask which of them it means.
+bool canEdit(CalendarEvent e) =>
+    e.source == EventSource.manual &&
+    !e.isGenerated &&
+    (e.rrule == null || e.rrule!.isEmpty);
+
+// Ids come from the title and times, so two events can end up with the same
+// one, and only one of those would be saved.
+CalendarEvent withFreshId(EventMap manual, CalendarEvent event) {
+  final taken = {for (final day in manual.values) ...day.map((e) => e.id)};
+  var id = event.id;
+  for (var n = 2; taken.contains(id); n++) {
+    id = '${event.id}_$n';
+  }
+  return event.copyWith(id: id);
+}
+
 void deleteManual(EventMap manual, CalendarEvent event, String scope) {
   final masterId = masterIdOf(event.id);
 
@@ -156,7 +175,9 @@ void deleteManual(EventMap manual, CalendarEvent event, String scope) {
       _replaceMaster(manual, masterEvent, updatedMaster);
     } else if (scope == 'following') {
       final cutOffDate = event.startTime.subtract(const Duration(seconds: 1));
-      final untillStr = fmtIcsTime.format(cutOffDate);
+      // RFC 5545 wants the same kind of value as DTSTART.
+      final untillStr = (isAllDay(masterEvent) ? fmtIcsDate : fmtIcsTime)
+          .format(cutOffDate);
 
       String newRrule = masterEvent.rrule ?? "";
       if (newRrule.contains('UNTIL=')) {

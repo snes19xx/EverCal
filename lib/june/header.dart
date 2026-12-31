@@ -17,6 +17,7 @@ class JuneHeader extends StatelessWidget {
   final bool dayColumnOpen;
   final VoidCallback onPrev;
   final VoidCallback onNext;
+  final VoidCallback onToday;
   final VoidCallback onToggleMode;
   final VoidCallback onToggleDay;
   final VoidCallback onAdd;
@@ -29,6 +30,7 @@ class JuneHeader extends StatelessWidget {
     required this.dayColumnOpen,
     required this.onPrev,
     required this.onNext,
+    required this.onToday,
     required this.onToggleMode,
     required this.onToggleDay,
     required this.onAdd,
@@ -77,6 +79,7 @@ class JuneHeader extends StatelessWidget {
                 glyph: JuneGlyph.chevronLeft,
                 onTap: onPrev,
               ),
+              JuneTextButton(label: 'Today', onTap: onToday),
               JuneTextButton(
                 label: 'Next',
                 glyph: JuneGlyph.chevronRight,

@@ -1,12 +1,13 @@
 /// event_dialog.dart
 ///
-/// The new event form, and the question asked before deleting a repeating one.
+/// The new and edit event form, and the question asked before deleting a repeating one.
 
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
 import '../models.dart';
 import '../services/ics.dart';
+import 'calendar_math.dart';
 import 'controls.dart';
 import 'date_picker.dart';
 import 'inputs.dart';
@@ -17,37 +18,57 @@ import 'tokens.dart';
 Future<CalendarEvent?> showEventDialog(
   BuildContext context, {
   required DateTime initialDate,
+  CalendarEvent? editing,
   DateTime? now,
 }) => showJuneOverlay<CalendarEvent>(
   context,
   maxWidth: 640,
-  builder: (_) => _EventForm(day: initialDate, now: now ?? DateTime.now()),
+  builder: (_) => _EventForm(
+    day: initialDate,
+    editing: editing,
+    now: now ?? DateTime.now(),
+  ),
 );
 
 class _EventForm extends StatefulWidget {
   final DateTime day;
+  final CalendarEvent? editing;
   final DateTime now;
-  const _EventForm({required this.day, required this.now});
+  const _EventForm({
+    required this.day,
+    required this.editing,
+    required this.now,
+  });
 
   @override
   State<_EventForm> createState() => _EventFormState();
 }
 
 class _EventFormState extends State<_EventForm> {
-  final _title = TextEditingController();
-  final _location = TextEditingController();
-  final _description = TextEditingController();
+  late final _title = TextEditingController(text: widget.editing?.title);
+  late final _location = TextEditingController(text: widget.editing?.location);
+  late final _description = TextEditingController(
+    text: widget.editing?.description,
+  );
   String? _freq;
   // Which of the two dates the month is setting.
   bool _pickingEnd = false;
 
-  late DateTime _start = DateTime(
-    widget.day.year,
-    widget.day.month,
-    widget.day.day,
-    widget.now.hour,
-  );
-  late DateTime _end = _shift(_start, 0, 60);
+  // While this is on, _start and _end are midnights and _end is the last day.
+  // Saved events end at the midnight after it, as ICS has them.
+  late bool _allDay = widget.editing != null && isAllDay(widget.editing!);
+  late DateTime _start =
+      widget.editing?.startTime ??
+      DateTime(
+        widget.day.year,
+        widget.day.month,
+        widget.day.day,
+        widget.now.hour,
+      );
+  late DateTime _end = switch (widget.editing) {
+    null => _shift(_start, 0, 60),
+    final e => _allDay ? _shift(e.endTime, -1, 0) : e.endTime,
+  };
 
   // Wall clock arithmetic, so a clock change can't move an event an hour.
   static DateTime _shift(DateTime t, int days, int minutes) =>
@@ -81,6 +102,26 @@ class _EventFormState extends State<_EventForm> {
 
   void _setEnd(DateTime t) => setState(() => _end = t);
 
+  // Minutes into the first and last day, for when all day is turned off again.
+  late int _startsAt = widget.now.hour * 60;
+  late int _endsAt = _startsAt + 60;
+
+  void _toggleAllDay() => setState(() {
+    _allDay = !_allDay;
+    if (_allDay) {
+      // An event up to midnight doesn't reach into the next day.
+      final last = _end.isAfter(_start) ? _shift(_end, 0, -1) : _end;
+      final (first, until) = (_wall(_start), _wall(_end));
+      _start = dayOf(_start);
+      _end = dayOf(last);
+      _startsAt = first.difference(_wall(_start)).inMinutes;
+      _endsAt = until.difference(_wall(_end)).inMinutes;
+    } else {
+      _start = _shift(_start, 0, _startsAt);
+      _end = _shift(_end, 0, _endsAt);
+    }
+  });
+
   void _pickDay(DateTime d) {
     final t = _pickingEnd ? _end : _start;
     final moved = DateTime(d.year, d.month, d.day, t.hour, t.minute);
@@ -90,15 +131,16 @@ class _EventFormState extends State<_EventForm> {
   void _save() {
     if (!_ready) return;
     final rrule = _freq == null ? null : 'FREQ=$_freq';
+    final end = _allDay ? _shift(_end, 1, 0) : _end;
     final sig =
-        'manual|${_title.text}|${_start.toIso8601String()}|${_end.toIso8601String()}|$rrule';
+        'manual|${_title.text}|${_start.toIso8601String()}|${end.toIso8601String()}|$rrule';
     Navigator.pop(
       context,
       CalendarEvent(
         id: 'man_${fnv1aHex(sig)}',
         title: _title.text,
         startTime: _start,
-        endTime: _end,
+        endTime: end,
         location: _location.text,
         description: _description.text,
         source: EventSource.manual,
@@ -141,11 +183,12 @@ class _EventFormState extends State<_EventForm> {
             ),
           ),
         ),
-        JuneTimeField(
-          value: TimeOfDay.fromDateTime(t),
-          onChanged: (v) =>
-              onChanged(DateTime(t.year, t.month, t.day, v.hour, v.minute)),
-        ),
+        if (!_allDay)
+          JuneTimeField(
+            value: TimeOfDay.fromDateTime(t),
+            onChanged: (v) =>
+                onChanged(DateTime(t.year, t.month, t.day, v.hour, v.minute)),
+          ),
       ],
     ),
   );
@@ -173,6 +216,18 @@ class _EventFormState extends State<_EventForm> {
               )
             : null,
       ),
+      _row(
+        '',
+        Align(
+          alignment: Alignment.centerLeft,
+          child: JuneTextButton(
+            label: 'All day',
+            active: _allDay,
+            onTap: _toggleAllDay,
+          ),
+        ),
+      ),
+      const SizedBox(height: 14),
       _row('Place', JuneField(controller: _location)),
       const SizedBox(height: 14),
       _row('Notes', JuneField(controller: _description, maxLines: 3)),
@@ -203,7 +258,7 @@ class _EventFormState extends State<_EventForm> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'New event',
+                      widget.editing == null ? 'New event' : 'Edit event',
                       style: Theme.of(context).textTheme.titleLarge,
                     ),
                     const SizedBox(height: 12),

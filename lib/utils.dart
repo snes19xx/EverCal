@@ -11,4 +11,5 @@ final DateFormat fmtDayNum = DateFormat('d');
 final DateFormat fmtDayName = DateFormat('EEE');
 final DateFormat fmtTime = DateFormat('h:mm a');
 final DateFormat fmtIcsTime = DateFormat('yyyyMMdd\'T\'HHmm00');
+final DateFormat fmtIcsDate = DateFormat('yyyyMMdd');
 final DateFormat fmtGridDay = DateFormat('MMM d');
