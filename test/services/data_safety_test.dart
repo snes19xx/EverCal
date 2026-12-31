@@ -56,6 +56,32 @@ void main() {
     );
   });
 
+  test('events with the same title and times are both saved', () {
+    final day = DateTime(y, 3, 4);
+    final m = mapOf([ev(DateTime(y, 3, 4, 9), notes: 'A')]);
+    for (final notes in ['B', 'C']) {
+      m[day]!.add(withFreshId(m, ev(DateTime(y, 3, 4, 9), notes: notes)));
+    }
+    expect(m[day]!.map((e) => e.id).toSet(), hasLength(3));
+    expect(reload(m)[day]!.map((e) => e.description), ['A', 'B', 'C']);
+  });
+
+  test('ending an all-day repeat writes a date for UNTIL', () {
+    final e = CalendarEvent(
+      id: 'man_1',
+      title: 'Leave',
+      startTime: DateTime(y, 3, 4),
+      endTime: DateTime(y, 3, 5),
+      rrule: 'FREQ=DAILY',
+    );
+    final m = reload(mapOf([e]));
+    deleteManual(m, m[DateTime(y, 3, 8)]!.single, 'following');
+    expect(eventsToIcs(m), contains('UNTIL=${y}0307\n'));
+    final back = reload(m);
+    expect(back[DateTime(y, 3, 7)], hasLength(1));
+    expect(back[DateTime(y, 3, 8)], isNull);
+  });
+
   test('text fields come back as typed', () {
     const text = 'slides; notes, coffee\nsecond line\\n\nEND:VEVENT';
     final e = ev(DateTime(y, 6, 1, 10), notes: text);

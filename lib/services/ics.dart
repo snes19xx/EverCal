@@ -5,6 +5,7 @@
 import 'dart:convert';
 import 'dart:math';
 
+import '../june/calendar_math.dart';
 import '../models.dart';
 import '../utils.dart';
 
@@ -116,6 +117,7 @@ Map<DateTime, List<CalendarEvent>> parseIcs(
   String? currentSummary;
   DateTime? currentStart;
   DateTime? currentEnd;
+  bool startIsDate = false;
   String? currentLocation;
   String? currentDescription;
   String? currentUid;
@@ -147,8 +149,12 @@ Map<DateTime, List<CalendarEvent>> parseIcs(
       
     } else if (line == 'END:VEVENT' && inEvent) {
       if (currentSummary != null && currentStart != null) {
-        final endTime =
-            currentEnd ?? currentStart!.add(const Duration(hours: 1));
+        // RFC 5545: a date with no end lasts that day.
+        final s = currentStart!;
+        final endTime = currentEnd ??
+            (startIsDate
+                ? DateTime(s.year, s.month, s.day + 1)
+                : s.add(const Duration(hours: 1)));
 
         final signature =
             '${sourceId ?? source.name}|${currentUid ?? ""}|${currentSummary!}|${currentStart!.toIso8601String()}|${endTime.toIso8601String()}|${currentLocation ?? ""}|${currentDescription ?? ""}';
@@ -202,9 +208,10 @@ Map<DateTime, List<CalendarEvent>> parseIcs(
 
         if (keyPart.startsWith('SUMMARY'))
           currentSummary = unescapeText(value);
-        else if (keyPart.startsWith('DTSTART'))
+        else if (keyPart.startsWith('DTSTART')) {
           currentStart = parseStrictDate(value);
-        else if (keyPart.startsWith('DTEND'))
+          startIsDate = !value.contains('T');
+        } else if (keyPart.startsWith('DTEND'))
           currentEnd = parseStrictDate(value);
         else if (keyPart.startsWith('LOCATION'))
           currentLocation = unescapeText(value);
@@ -475,8 +482,12 @@ String eventsToIcs(Map<DateTime, List<CalendarEvent>> manualEvents) {
       buffer.writeln('BEGIN:VEVENT');
       buffer.writeln('UID:${event.id}'); // Save stable ID
       buffer.writeln('SUMMARY:${escapeText(event.title)}');
-      buffer.writeln('DTSTART:${fmtIcsTime.format(event.startTime)}');
-      buffer.writeln('DTEND:${fmtIcsTime.format(event.endTime)}');
+      final allDay = isAllDay(event);
+      String stamp(DateTime t) => allDay
+          ? ';VALUE=DATE:${fmtIcsDate.format(t)}'
+          : ':${fmtIcsTime.format(t)}';
+      buffer.writeln('DTSTART${stamp(event.startTime)}');
+      buffer.writeln('DTEND${stamp(event.endTime)}');
       if (event.location != null)
         buffer.writeln('LOCATION:${escapeText(event.location!)}');
       if (event.description != null)
@@ -486,7 +497,7 @@ String eventsToIcs(Map<DateTime, List<CalendarEvent>> manualEvents) {
         // Exception Dates
       if (event.exceptionDates.isNotEmpty) {
         for (final ex in event.exceptionDates) {
-          buffer.writeln('EXDATE:${fmtIcsTime.format(ex)}');
+          buffer.writeln('EXDATE${stamp(ex)}');
         }
       }
       buffer.writeln('END:VEVENT');

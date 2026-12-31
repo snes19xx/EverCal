@@ -34,10 +34,12 @@ Widget app({
         onSelect: onSelect ?? (_) {},
         onPrev: () {},
         onNext: () {},
+        onToday: () {},
         onToggleMode: () {},
         onToggleDay: () {},
         onAdd: () {},
         onSettings: () {},
+        onEdit: (_) {},
         onDelete: (_) {},
       ),
     );

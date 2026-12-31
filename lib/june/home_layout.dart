@@ -32,10 +32,12 @@ class JuneHomeLayout extends StatelessWidget {
   final ValueChanged<DateTime> onSelect;
   final VoidCallback onPrev;
   final VoidCallback onNext;
+  final VoidCallback onToday;
   final VoidCallback onToggleMode;
   final VoidCallback onToggleDay;
   final VoidCallback onAdd;
   final VoidCallback onSettings;
+  final void Function(CalendarEvent) onEdit;
   final void Function(CalendarEvent) onDelete;
 
   const JuneHomeLayout({
@@ -53,10 +55,12 @@ class JuneHomeLayout extends StatelessWidget {
     required this.onSelect,
     required this.onPrev,
     required this.onNext,
+    required this.onToday,
     required this.onToggleMode,
     required this.onToggleDay,
     required this.onAdd,
     required this.onSettings,
+    required this.onEdit,
     required this.onDelete,
   });
 
@@ -150,6 +154,7 @@ class JuneHomeLayout extends StatelessWidget {
     dayColumnOpen: dayColumnOpen,
     onPrev: onPrev,
     onNext: onNext,
+    onToday: onToday,
     onToggleMode: onToggleMode,
     onToggleDay: onToggleDay,
     onAdd: onAdd,
@@ -183,6 +188,7 @@ class JuneHomeLayout extends StatelessWidget {
     weather: weather,
     unit: unit,
     onCollapse: onToggleDay,
+    onEdit: onEdit,
     onDelete: onDelete,
   );
 

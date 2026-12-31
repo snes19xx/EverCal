@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:ever_cal/june/calendar_math.dart';
 import 'package:ever_cal/models.dart';
 import 'package:ever_cal/services/ics.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -82,6 +83,35 @@ void main() {
     expect(back.startTime, e.startTime);
     expect(back.endTime, e.endTime);
     expect(back.location, 'Room 5');
+  });
+
+  test('an all-day event is written as dates and comes back all day', () {
+    final e = CalendarEvent(
+        id: 'm1',
+        title: 'Conference',
+        startTime: DateTime(2026, 12, 3),
+        endTime: DateTime(2026, 12, 6),
+        rrule: 'FREQ=YEARLY',
+        exceptionDates: [DateTime(2027, 12, 3)]);
+    final ics = eventsToIcs({
+      DateTime(2026, 12, 3): [e]
+    });
+    expect(ics, contains('DTSTART;VALUE=DATE:20261203\n'));
+    expect(ics, contains('DTEND;VALUE=DATE:20261206\n'));
+    expect(ics, contains('EXDATE;VALUE=DATE:20271203\n'));
+    final back = parse(ics)[DateTime(2026, 12, 3)]!.single;
+    expect(isAllDay(back), isTrue);
+    expect(back.startTime, e.startTime);
+    expect(back.endTime, e.endTime);
+    expect(back.exceptionDates, e.exceptionDates);
+  });
+
+  test('a date with no end lasts that day', () {
+    final e = parse('BEGIN:VEVENT\nSUMMARY:Holiday\n'
+            'DTSTART;VALUE=DATE:20261225\nEND:VEVENT')[DateTime(2026, 12, 25)]!
+        .single;
+    expect(e.endTime, DateTime(2026, 12, 26));
+    expect(isAllDay(e), isTrue);
   });
 
   test('a fold at a space keeps the space', () {

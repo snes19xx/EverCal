@@ -6,6 +6,7 @@
 import 'package:flutter/material.dart';
 
 import '../models.dart';
+import '../services/events.dart';
 import '../services/weather.dart';
 import '../utils.dart';
 import 'calendar_math.dart';
@@ -31,6 +32,7 @@ class JuneDayColumn extends StatelessWidget {
   final WeatherReport? weather;
   final WeatherUnit unit;
   final VoidCallback onCollapse;
+  final void Function(CalendarEvent) onEdit;
   final void Function(CalendarEvent) onDelete;
 
   const JuneDayColumn({
@@ -41,6 +43,7 @@ class JuneDayColumn extends StatelessWidget {
     required this.weather,
     required this.unit,
     required this.onCollapse,
+    required this.onEdit,
     required this.onDelete,
   });
 
@@ -104,6 +107,7 @@ class JuneDayColumn extends StatelessWidget {
                   separatorBuilder: (_, _) => const SizedBox(height: 14),
                   itemBuilder: (_, i) => _EventRow(
                     event: shown[i],
+                    onEdit: canEdit(shown[i]) ? () => onEdit(shown[i]) : null,
                     onDelete: () => onDelete(shown[i]),
                   ),
                 ),
@@ -115,8 +119,13 @@ class JuneDayColumn extends StatelessWidget {
 
 class _EventRow extends StatefulWidget {
   final CalendarEvent event;
+  final VoidCallback? onEdit;
   final VoidCallback onDelete;
-  const _EventRow({required this.event, required this.onDelete});
+  const _EventRow({
+    required this.event,
+    required this.onEdit,
+    required this.onDelete,
+  });
 
   @override
   State<_EventRow> createState() => _EventRowState();
@@ -189,10 +198,21 @@ class _EventRowState extends State<_EventRow> {
                                       style: theme.textTheme.bodySmall,
                                     ),
                                   const SizedBox(height: 6),
-                                  JuneTextButton(
-                                    label: 'Delete',
-                                    colour: c.alert,
-                                    onTap: widget.onDelete,
+                                  Row(
+                                    children: [
+                                      if (widget.onEdit != null) ...[
+                                        JuneTextButton(
+                                          label: 'Edit',
+                                          onTap: widget.onEdit,
+                                        ),
+                                        const SizedBox(width: 14),
+                                      ],
+                                      JuneTextButton(
+                                        label: 'Delete',
+                                        colour: c.alert,
+                                        onTap: widget.onDelete,
+                                      ),
+                                    ],
                                   ),
                                 ],
                               ),

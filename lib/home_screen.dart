@@ -349,7 +349,21 @@ class _CalendarHomeState extends State<CalendarHome> {
     if (event != null) await _addEvent(event.startTime, event);
   }
 
-  Future<void> _addEvent(DateTime date, CalendarEvent event) async {
+  Future<void> _editEvent(CalendarEvent event) async {
+    final edited = await showEventDialog(
+      context,
+      initialDate: event.startTime,
+      editing: event,
+    );
+    if (edited == null) return;
+    for (final day in _manualEvents.values) {
+      day.removeWhere((e) => e.id == event.id);
+    }
+    await _addEvent(edited.startTime, edited);
+  }
+
+  Future<void> _addEvent(DateTime date, CalendarEvent added) async {
+    final event = withFreshId(_manualEvents, added);
     final normalized = DateTime(date.year, date.month, date.day);
 
     // Update In-Memory Map Immediately
@@ -492,10 +506,12 @@ class _CalendarHomeState extends State<CalendarHome> {
       onSelect: _selectDay,
       onPrev: () => _step(-1),
       onNext: () => _step(1),
+      onToday: _goToday,
       onToggleMode: _toggleViewMode,
       onToggleDay: () => _setDayColumn(!_dayColumnOpen),
       onAdd: _showAddPanel,
       onSettings: _showSettings,
+      onEdit: _editEvent,
       onDelete: (e) => _deleteEvent(_selectedDate, e),
     );
   }
@@ -509,6 +525,14 @@ class _CalendarHomeState extends State<CalendarHome> {
               _focusedMonth.month,
               _focusedMonth.day + 7 * dir,
             );
+    });
+  }
+
+  void _goToday() {
+    final now = DateTime.now();
+    setState(() {
+      _selectedDate = DateTime(now.year, now.month, now.day);
+      _focusedMonth = _selectedDate;
     });
   }
 

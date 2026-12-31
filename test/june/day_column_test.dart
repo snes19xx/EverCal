@@ -29,7 +29,8 @@ CalendarEvent ev(String title, {int hour = 10, String? location}) =>
     );
 
 Widget wrap(DateTime date, List<CalendarEvent> events,
-        {void Function(CalendarEvent)? onDelete}) =>
+        {void Function(CalendarEvent)? onEdit,
+        void Function(CalendarEvent)? onDelete}) =>
     MaterialApp(
       theme: juneTheme(Brightness.light),
       home: Scaffold(
@@ -43,6 +44,7 @@ Widget wrap(DateTime date, List<CalendarEvent> events,
             weather: report,
             unit: WeatherUnit.celsius,
             onCollapse: () {},
+            onEdit: onEdit ?? (_) {},
             onDelete: onDelete ?? (_) {},
           ),
         ),
@@ -84,6 +86,32 @@ void main() {
     expect(find.text('Sidney Smith'), findsOneWidget);
     await tester.tap(find.text('Delete'));
     expect(deleted?.title, 'Seminar');
+  });
+
+  testWidgets('expand then edit calls onEdit', (tester) async {
+    CalendarEvent? edited;
+    await tester.pumpWidget(wrap(DateTime(2026, 12, 19), [ev('Seminar')],
+        onEdit: (e) => edited = e));
+    await tester.tap(find.text('Seminar'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Edit'));
+    expect(edited?.title, 'Seminar');
+  });
+
+  testWidgets('only single manual events can be edited', (tester) async {
+    for (final e in [
+      ev('Weekly').copyWith(rrule: 'FREQ=WEEKLY'),
+      ev('Repeat').copyWith(isGenerated: true),
+      ev('Import').copyWith(source: EventSource.imported),
+      ev('Khal').copyWith(source: EventSource.khal),
+    ]) {
+      await tester.pumpWidget(const SizedBox());
+      await tester.pumpWidget(wrap(DateTime(2026, 12, 19), [e]));
+      await tester.tap(find.text(e.title));
+      await tester.pumpAndSettle();
+      expect(find.text('Delete'), findsOneWidget);
+      expect(find.text('Edit'), findsNothing);
+    }
   });
 
   testWidgets('empty day shows the note', (tester) async {
